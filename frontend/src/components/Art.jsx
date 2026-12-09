@@ -4,7 +4,7 @@ import React from 'react';
 export const BrandMark = ({ size = 44, onDark = false }) => (
   <img
     className={'brand-mark' + (onDark ? ' brand-mark-surface' : '')}
-    src="/apsrtc-logo.png"
+    src="/logo.png"
     alt="Andhra Pradesh State Road Transport Corporation (APSRTC)"
     width={Math.round(size * (408 / 73))}
     height={size}
