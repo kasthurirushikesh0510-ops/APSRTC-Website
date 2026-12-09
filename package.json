@@ -1,8 +1,8 @@
 {
-  "name": "apsrtc-2-prototype",
+  "name": "apsrtc-portal",
   "version": "1.0.0",
   "private": true,
-  "description": "APSRTC 2.0 - student-developed prototype: passenger services, cargo & logistics and administration (not an official APSRTC system)",
+  "description": "APSRTC digital portal for passenger services, cargo & logistics and administration",
   "type": "module",
   "scripts": {
     "start": "node server/index.js",

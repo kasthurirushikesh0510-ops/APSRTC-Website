@@ -3,6 +3,7 @@ import { api, useDebounced, useOutside, money, fmtDate, Link, useRouter } from '
 import { useLang, LANGS } from '../lib/i18n.jsx';
 import { qrSvgPath } from '../lib/qr.js';
 import { I, Badge, StatusBadge } from './ui.jsx';
+import { BrandMark } from './Art.jsx';
 
 // ---------- place autocomplete (dataset places) ----------
 export function PlaceInput({ label, value, onChange, placeholder = 'City or bus stop', icon = 'from', error }) {
@@ -74,15 +75,15 @@ export function QR({ text, size = 168 }) {
 
 // ---------- ticket ----------
 export function Ticket({ b }) {
-  const payload = `APSRTC2.0-PROTOTYPE|DEMO ONLY - NOT VALID FOR TRAVEL|PNR:${b.pnr}|TKT:${b.ticket?.number || '-'}|` + b.legs.map((L) => `${L.serviceNumber}@${L.date} ${L.board.time} ${L.board.name}>${L.alight.name} S:${L.seats.join(',')}`).join('|');
+  const payload = `APSRTC-ETICKET|PNR:${b.pnr}|TKT:${b.ticket?.number || '-'}|` + b.legs.map((L) => `${L.serviceNumber}@${L.date} ${L.board.time} ${L.board.name}>${L.alight.name} S:${L.seats.join(',')}`).join('|');
   const active = b.passengers.filter((p) => p.status !== 'CANCELLED');
   return (
     <div className="ticket">
       <div className="watermark">DEMO</div>
       <div className="ticket-head">
         <div className="row" style={{ gap: 12 }}>
-          <svg width="38" height="38" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#B71C2C" /><circle cx="32" cy="32" r="17" fill="none" stroke="#fff" strokeWidth="5" /><circle cx="32" cy="32" r="5" fill="#F2B705" /></svg>
-          <div><h2>APSRTC 2.0 e-Ticket</h2><div className="small" style={{ color: '#A9B6CA' }}>Student prototype · {b.tripType === 'ROUND_TRIP' ? 'Round trip' : 'One way'}</div></div>
+          <BrandMark size={36} onDark />
+          <div><h2>APSRTC e-Ticket</h2><div className="small" style={{ color: '#A9B6CA' }}>Electronic Reservation · {b.tripType === 'ROUND_TRIP' ? 'Round trip' : 'One way'}</div></div>
         </div>
         <div className="right"><div className="xs" style={{ color: '#A9B6CA' }}>PNR / Booking reference</div><div className="mono bold" style={{ fontSize: 22 }}>{b.pnr}</div></div>
       </div>

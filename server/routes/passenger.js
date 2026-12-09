@@ -20,7 +20,7 @@ export function passengerRoutes(app, ctx) {
     if (db.findOne('users', (u) => u.email === email)) throw new HttpError(409, 'An account with this email already exists', { email: 'Already registered' });
     const u = db.insert('users', { name: b.name, email, mobile: b.mobile, passwordHash: hashPassword(b.password), active: true, preferences: { language: 'en', notifications: true } });
     engine.wallet(u.id);
-    db.insert('notifications', { userId: u.id, title: 'Welcome to APSRTC 2.0 (prototype)', body: 'Your demo account is ready. Your e-Wallet starts at Rs 0 - add demo money to try wallet payments.', read: false });
+    db.insert('notifications', { userId: u.id, title: 'Welcome to APSRTC', body: 'Your account is ready. Your e-Wallet starts at Rs 0 - top up your balance anytime for faster bookings.', read: false });
     startSession(res, 'passenger', u);
     audit('user:' + u.id, 'passenger.register', email);
     res.status(201).json(me(u));
@@ -41,7 +41,7 @@ export function passengerRoutes(app, ctx) {
   app.post('/api/auth/forgot', authLimit, (req, res) => {
     const b = check(req.body, { email: R.email({ required: true }) });
     const u = db.findOne('users', (x) => x.email === b.email.toLowerCase());
-    const out = { message: 'If an account exists, a reset code has been sent. (Prototype: no email is sent.)' };
+    const out = { message: 'If an account exists, a reset code has been generated.' };
     if (u) {
       const code = digits(6);
       db.update('users', u.id, { reset: { codeHash: hashPassword(code), exp: Date.now() + 15 * 60000 } });

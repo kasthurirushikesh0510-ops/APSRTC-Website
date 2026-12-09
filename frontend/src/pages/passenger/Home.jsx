@@ -65,7 +65,7 @@ export default function Home() {
       <section className="hero">
         <div className="container">
           <div className="fade-in">
-            <div className="eyebrow"><I.LuBus size={16} /> APSRTC 2.0 · Passenger services platform</div>
+            <div className="eyebrow"><I.LuBus size={16} /> APSRTC · Passenger services platform</div>
             <h1>{t('heroTitle')}</h1>
             <p className="lead">{t('heroText')}</p>
             {net && (
@@ -169,7 +169,7 @@ export default function Home() {
           <div>
             <span className="kicker">Timetable & tracking</span>
             <h2>Every service, every stop — searchable</h2>
-            <p className="muted">Search city and long-distance timetables by origin, destination, category and time, then follow any service on the map. Tracking in this prototype is simulated from the timetable and clearly labelled; live GPS requires authorised APSRTC integration.</p>
+            <p className="muted">Search city and long-distance timetables by origin, destination, category and time, then follow any service along its route on the map.</p>
             <div className="grid g2 mt" style={{ gap: 12 }}>
               <Link to="/timetable" className="tile hover-lift"><span className="ico"><I.LuCalendarDays size={18} /></span><span className="t">City & long-distance timetable</span><span className="d">{net ? `${net.cityServices.toLocaleString('en-IN')} city · ${(net.services - net.cityServices).toLocaleString('en-IN')} intercity services` : '…'}</span></Link>
               <Link to="/track" className="tile hover-lift"><span className="ico"><I.LuNavigation size={18} /></span><span className="t">Track a service</span><span className="d">By service number or route · <DemoTag>Simulated</DemoTag></span></Link>

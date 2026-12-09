@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-APSRTC 2.0 - dataset import script.
+APSRTC - dataset import script.
 
 Converts the community APSRTC GTFS dataset (reclaim.city, ODbL 1.0) into the
 compact JSON files the backend loads at start-up.

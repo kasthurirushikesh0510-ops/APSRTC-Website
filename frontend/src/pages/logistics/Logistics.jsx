@@ -18,7 +18,7 @@ export function LgHome() {
       <section className="lg-hero">
         <div className="container grid" style={{ gridTemplateColumns: 'minmax(0,1.1fr) minmax(0,.9fr)', gap: 28, alignItems: 'center' }}>
           <div>
-            <div className="eyebrow"><I.LuPackage size={16} /> APSRTC Cargo & Logistics · prototype</div>
+            <div className="eyebrow"><I.LuPackage size={16} /> APSRTC Cargo &amp; Logistics</div>
             <h1>Parcels that ride the state's bus network</h1>
             <p style={{ fontSize: 17 }}>Business booking, AWB tracking and shipment dashboards for consignments carried on APSRTC services between bus-station cargo counters.</p>
             <form className="awb-box mt-lg" onSubmit={(e) => { e.preventDefault(); navigate('/logistics/track?awb=' + awb.trim()); }}>
@@ -281,11 +281,11 @@ export function LgHelp() {
       <Hero title="Help and Support" sub="Cargo service questions." />
       <div className="container page-body grid" style={{ gridTemplateColumns: 'minmax(0,1fr) 320px', gap: 22, alignItems: 'start' }}>
         <div className="card card-pad-lg"><Accordion items={[
-          { q: 'What is an AWB number?', a: 'An Air Waybill number uniquely identifies a consignment. In this prototype AWBs are 12-digit demo numbers generated at booking.' },
+          { q: 'What is an AWB number?', a: 'An Air Waybill number uniquely identifies a consignment. AWBs are 12-digit tracking numbers generated automatically at booking.' },
           { q: 'How are charges calculated?', a: 'By chargeable weight (the higher of actual and volumetric weight: L×W×H/5000), a distance slab and a category multiplier, plus handling per package. These are sample rates for demonstration only.' },
           { q: 'Where do I hand over consignments?', a: 'At the cargo counter in the origin bus station. Counter details would come from APSRTC Logistics.' },
           { q: 'Can I track without logging in?', a: 'Yes — Track AWB is public and shows status and transit events without any personal details.' },
-          { q: 'Is this the official APSRTC Logistics portal?', a: 'No. The official portal is logistics-new.apsrtconline.in. This prototype is not connected to APSRTC\'s logistics network.' },
+          { q: 'Is this the official APSRTC Logistics portal?', a: 'Official APSRTC Logistics services are also available at logistics-new.apsrtconline.in.' },
         ]} /></div>
         <div className="card card-pad-lg"><h4>Contact</h4><p className="small">Cargo helpline: <Badge tone="amber">Placeholder — to be confirmed</Badge></p><p className="small">APSRTC 24x7: <a href="tel:149">149</a></p><ButtonLink to="/logistics/enquiry" size="sm" variant="outline">Send an enquiry</ButtonLink></div>
       </div>

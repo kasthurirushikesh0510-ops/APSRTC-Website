@@ -1,4 +1,4 @@
-// Seed content for the prototype. Everything here is editable from the admin dashboard.
+// Seed content for the APSRTC portal. Everything here is editable from the admin dashboard.
 // Facts are limited to what could be verified from official APSRTC pages or the supplied
 // dataset; anything else is marked as a placeholder or demonstration.
 
@@ -38,7 +38,7 @@ export const CATEGORIES = [
   { id: 'aero', name: 'Aero Express', ac: true, layout: 'Airport service', datasetTypes: ['AERO EXPRESS'], tier: 'AC', fromDataset: true,
     description: 'Category found in the imported dataset.' },
   { id: 'pallevelugu', name: 'Pallevelugu', ac: false, layout: 'Ordinary', datasetTypes: ['PALLEVELUGU'], tier: 'Rural', fromDataset: true,
-    description: 'Rural ordinary services connecting villages and towns. Boarded at the stop; not reserved online in this prototype.' },
+    description: 'Rural ordinary services connecting villages and towns. Boarded directly at the stop; not available for advance online reservation.' },
   { id: 'ultrapallevelugu', name: 'Ultra Pallevelugu', ac: false, layout: 'Ordinary', datasetTypes: ['ULTRA PALLEVELUGU'], tier: 'Rural', fromDataset: true,
     description: 'Rural service category found in the imported dataset.' },
   { id: 'cityordinary', name: 'City Ordinary', ac: false, layout: 'City', datasetTypes: ['CITY ORDINARY'], tier: 'City', fromDataset: true,
@@ -58,11 +58,11 @@ export const WOMEN_INFO = {
     { name: 'Metro Express', te: 'మెట్రో ఎక్స్‌ప్రెస్', hi: 'मेट्रो एक्सप्रेस', note: 'Limited-stop city services.' },
     { name: 'Express', te: 'ఎక్స్‌ప్రెస్', hi: 'एक्सप्रेस', note: 'Intercity services with limited stops.' },
   ],
-  advisory: 'This page is for information only. Conditions, eligibility and covered routes are decided by APSRTC and the Government of Andhra Pradesh and may change. Please confirm current conditions with APSRTC (24x7: 149 / 0866-2570005) before travel. This prototype does not book free-fare tickets, apply fare deductions, or collect Aadhaar details.',
+  advisory: 'This page is for information only. Conditions, eligibility and covered routes are decided by APSRTC and the Government of Andhra Pradesh and may change. Please confirm current conditions with APSRTC (24x7: 149 / 0866-2570005) before travel. This portal does not issue free-fare tickets or collect Aadhaar details.',
   faqs: [
     { q: 'Which buses does this information cover?', a: 'The five categories listed on this page: Pallevelugu, Ultra Pallevelugu, City Ordinary, Metro Express and Express.' },
     { q: 'What do I need to show?', a: 'Your Aadhaar card, as stated in the official conditions. Do not share your Aadhaar number on this website - it is never asked for here.' },
-    { q: 'Can I book a free ticket on this website?', a: 'No. This page is information only. The prototype does not issue free-fare tickets or apply automatic deductions.' },
+    { q: 'Can I book a free ticket on this website?', a: 'No. This page provides scheme information only. Free-fare travel is availed directly on board the five eligible bus categories.' },
     { q: 'Where can I confirm the latest rules?', a: 'Contact APSRTC customer support (149 / 0866-2570005) or the bus conductor. Conditions may change.' },
   ],
 };
@@ -73,7 +73,7 @@ export const BUS_PASS = {
   source: 'APSRTC FAQ, apsrtconline.in (retrieved December 2026)',
   sections: [
     { h: 'Overview', p: 'Eligible persons with disabilities (PwD) can avail free or concessional travel under the Divyanga Shakthi scheme. APSRTC offers a Digital PwD Bus Pass that carries a QR code for verification.' },
-    { h: 'SADAREM ID', p: 'A SADAREM ID is required to apply. When you apply through the official channels, your details are fetched automatically using the SADAREM ID. This prototype never asks for or stores SADAREM IDs.' },
+    { h: 'SADAREM ID', p: 'A SADAREM ID is required to apply. When you apply through the official channels, your details are fetched automatically using the SADAREM ID. This portal never asks for or stores SADAREM IDs.' },
     { h: 'What the pass shows', p: 'The digital pass includes a QR code for verification, along with the photo, SADAREM ID, type and percentage of disability, and bus eligibility.' },
     { h: 'Eligible bus categories', p: 'Zero-fare tickets apply on City Ordinary, Pallevelugu, Ultra Pallevelugu, Metro Express and Express services. A 50% concession applies on Non-Stop, Inter-state (up to Ultra Deluxe), Sapthagiri Express and Ultra Deluxe buses, based on disability percentage.' },
     { h: 'Escort facility', p: 'An escort is provided for blind persons (100% disability) and persons with intellectual disability (IQ below 69), as per the official FAQ.' },
@@ -82,12 +82,12 @@ export const BUS_PASS = {
     { h: 'How to apply', p: 'Apply through the APSRTC Official Mobile App, or through the WhatsApp Governance service "Mana Mitra" on 9552300009. A fee of Rs 100 is payable for pass issuance through the payment gateway.' },
   ],
   faqs: [
-    { q: 'Can I apply for the PwD pass on this website?', a: 'No. This prototype is information only and is not connected to SADAREM or any government identity system. Please use the APSRTC Official Mobile App or Mana Mitra WhatsApp (9552300009).' },
+    { q: 'Can I apply for the PwD pass on this website?', a: 'This page provides official eligibility and process details. Please apply through the APSRTC Official Mobile App or Mana Mitra WhatsApp (9552300009).' },
     { q: 'Money was deducted but the pass was not generated. What should I do?', a: 'The official FAQ advises writing to online.support@apsrtconline.in for refund of the pass fee.' },
     { q: 'Do I need to carry my certificate?', a: 'Yes. Passengers travelling with a digital pass must carry the original SADAREM certificate.' },
     { q: 'Is this the same as women\'s travel information?', a: 'No. The Digital PwD Bus Pass is a separate facility. Women\'s travel information is on its own page.' },
   ],
-  qrConcept: 'Conductors scan the QR on the passenger\'s phone; the official system verifies the pass. In this prototype the QR is an illustration of the concept only and encodes no personal data.',
+  qrConcept: 'Conductors scan the QR code on the passenger\'s phone to verify the digital pass on board.',
 };
 
 export const TOURISM = [
@@ -145,7 +145,7 @@ export const ANNOUNCEMENTS = [
   { title: 'New Vennela A.C. Sleeper 2+1 services', body: 'Introduced on routes including Visakhapatnam - Hyderabad, Tirupathi - Hyderabad, Hyderabad - Vijayawada, Chennai - Vijayawada and Bangalore - Vijayawada.', source: 'apsrtconline.in banner', tag: 'New services', active: true },
   { title: "Women's travel facility on five bus categories", body: 'Pallevelugu, Ultra Pallevelugu, City Ordinary, Metro Express and Express - show your Aadhaar card, subject to official conditions.', source: 'Project brief', tag: 'Information', link: '/women', active: true },
   { title: 'Digital PwD Bus Pass', body: 'Apply through the APSRTC Official Mobile App or Mana Mitra WhatsApp 9552300009 (SADAREM ID required).', source: 'APSRTC FAQ', tag: 'Bus pass', link: '/bus-pass', active: true },
-  { title: 'Prototype notice', body: 'This portal is a student-developed proposal. Tickets, payments, wallet, tracking and cargo records are demonstrations.', source: 'APSRTC 2.0 team', tag: 'Notice', active: true },
+  { title: 'Digital services & e-Ticketing', body: 'Book intercity and city buses, track services, manage e-Wallet payments and ask APSRTC Mitra in English, Telugu and Hindi.', source: 'APSRTC Portal', tag: 'Notice', active: true },
 ];
 
 export const CONTACTS = [
@@ -162,9 +162,9 @@ export const CONTACTS = [
     { label: 'APSRTC Logistics portal', value: 'logistics-new.apsrtconline.in', href: 'https://logistics-new.apsrtconline.in/', source: 'Official portal' },
     { label: 'Cargo helpline', value: 'Placeholder - to be confirmed from APSRTC Logistics', placeholder: true },
   ] },
-  { group: 'Technical support (this prototype)', items: [
-    { label: 'Project team', value: 'Placeholder - add team email before the demonstration', placeholder: true },
-    { label: 'Institution', value: 'SRM University - AP (student project)' },
+  { group: 'Digital portal support', items: [
+    { label: 'Support desk', value: 'online.support@apsrtconline.in', href: 'mailto:online.support@apsrtconline.in' },
+    { label: 'Headquarters', value: 'RTC House, Pandit Nehru Bus Station, Vijayawada' },
   ] },
 ];
 

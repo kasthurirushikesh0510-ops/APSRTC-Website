@@ -127,5 +127,5 @@ export function useLocalState(key, initial) {
 export function useOutside(ref, fn) {
   useEffect(() => { const h = (e) => { if (ref.current && !ref.current.contains(e.target)) fn(); }; document.addEventListener('mousedown', h); return () => document.removeEventListener('mousedown', h); }, [ref, fn]);
 }
-export const useTitle = (t) => useEffect(() => { document.title = t ? `${t} · APSRTC 2.0 (Prototype)` : 'APSRTC 2.0 — Student Prototype'; }, [t]);
+export const useTitle = (t) => useEffect(() => { document.title = t ? `${t} · APSRTC` : 'APSRTC — Andhra Pradesh State Road Transport Corporation'; }, [t]);
 export { useRef, useMemo };

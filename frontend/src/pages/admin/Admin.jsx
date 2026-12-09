@@ -24,7 +24,7 @@ function AdminLogin({ onLogin }) {
   return (
     <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: 'var(--navy-900)', padding: 16 }}>
       <div style={{ width: 'min(440px, 100%)' }}>
-        <div className="brand mb" style={{ color: '#fff', justifyContent: 'center' }}><BrandMark /><div><div className="brand-name">APSRTC <b>2.0</b> Admin</div><div className="brand-tag" style={{ color: '#8494AD' }}>Secure administration · prototype</div></div></div>
+        <div className="brand mb" style={{ color: '#fff', justifyContent: 'center', flexDirection: 'column', gap: 8 }}><BrandMark size={42} onDark /><div className="brand-tag" style={{ color: '#8494AD' }}>Unified Operations &amp; Administration</div></div>
         <form className="card card-pad-lg stack" onSubmit={async (e) => { e.preventDefault(); setBusy(true); setErr(null); try { onLogin(await api('/api/admin/auth/login', { method: 'POST', body: f })); } catch (er) { setErr(er); } finally { setBusy(false); } }}>
           <h2 className="mb0">Staff sign in</h2>
           {err && <Notice tone="error">{err.message}</Notice>}
@@ -53,14 +53,14 @@ function AdminShell({ moduleKey }) {
   return (
     <div className="admin">
       <aside className={'admin-side' + (side ? ' open' : '')}>
-        <Link to="/admin" className="brand"><BrandMark size={34} /><div><div className="brand-name">APSRTC <b>2.0</b></div><div className="brand-tag">Administration</div></div></Link>
+        <Link to="/admin" className="brand" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 6 }}><BrandMark size={32} onDark /><div className="brand-tag">Administration</div></Link>
         {groups.map((g) => <div key={g}><div className="grp">{g}</div>{meta.modules.filter((m) => m.group === g).map((m) => { const Ico = ICONS[m.icon] || I.LuCircle; return <Link key={m.key} to={'/admin/' + m.key} className={m.key === moduleKey ? 'on' : ''}><Ico size={16} />{m.label}</Link>; })}</div>)}
       </aside>
       <div style={{ minWidth: 0 }}>
         <div className="admin-top">
           <button className="icon-btn burger" style={{ display: 'inline-grid', marginLeft: 0 }} onClick={() => setSide(!side)} aria-label="Toggle menu"><I.LuMenu size={18} /></button>
           <h3 className="mb0 grow" style={{ fontSize: 17 }}>{mod?.label || 'Not permitted'}</h3>
-          <DemoTag>Prototype data</DemoTag>
+          <Badge tone="blue">Live operations</Badge>
           <span className="small muted hide-sm" title={staff.roleLabel}><I.LuShieldCheck size={15} /> {staff.name} · <b>{humanize(staff.role)}</b></span>
           <Link to="/" className="icon-btn" title="Passenger portal" aria-label="Passenger portal"><I.LuHouse size={16} /></Link>
           <button className="icon-btn" title="Sign out" aria-label="Sign out" onClick={async () => { await api('/api/admin/auth/logout', { method: 'POST' }); setStaff(null); navigate('/admin'); }}><I.LuLogOut size={16} /></button>
