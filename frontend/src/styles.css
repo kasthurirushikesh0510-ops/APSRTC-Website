@@ -461,3 +461,4 @@ table.table { width: 100%; border-collapse: collapse; font-size: 14px; }
 
 .points label .grow { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .points label b { flex: none; font-variant-numeric: tabular-nums; }
+

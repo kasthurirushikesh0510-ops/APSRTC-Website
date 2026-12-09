@@ -208,7 +208,18 @@ export default function Home() {
           <div className="grid g4">
             {(data?.tourism || []).slice(0, 8).map((d) => (
               <Link key={d.id} to={`/tourism/${d.id}`} className="card dest-card hover-lift">
-                <div className="dest-art"><Scene type={d.scene} /><div className="tagline">{d.tags.slice(0, 2).map((x) => <Badge key={x}>{x}</Badge>)}</div></div>
+         <div className="dest-art">
+  <img
+    src={`/media/tourism/${d.id}.jpg`}
+    alt={d.name}
+  />
+
+  <div className="tagline">
+    {d.tags.slice(0, 2).map((x) => (
+      <Badge key={x}>{x}</Badge>
+    ))}
+  </div>
+</div>
                 <div style={{ padding: 14 }}><div className="bold" style={{ color: 'var(--navy)' }}>{d.name}</div><div className="xs muted">{d.district}</div></div>
               </Link>
             ))}

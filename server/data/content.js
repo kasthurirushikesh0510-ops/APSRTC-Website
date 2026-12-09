@@ -91,7 +91,7 @@ export const BUS_PASS = {
 };
 
 export const TOURISM = [
-  { id: 'araku', name: 'Araku Valley', district: 'Alluri Sitharama Raju district', lat: 18.327, lon: 82.877, scene: 'hills', tags: ['Hill station', 'Nature', 'Coffee'],
+  { id: 'araku', name: 'Araku Valley', district: 'Alluri Sitharama Raju district', lat: 18.327, lon: 82.877, scene: 'hills',  image: '/media/tourism/araku.jpg', tags: ['Hill station', 'Nature', 'Coffee'],
     description: 'A hill station in the Eastern Ghats known for coffee plantations, tribal culture and cool weather. The journey from Visakhapatnam winds through forests, tunnels and valleys.',
     attractions: ['Tribal Museum', 'Coffee Museum', 'Padmapuram Gardens', 'Galikonda viewpoint', 'Chaparai waterfalls'], bestTime: 'October - March',
     stopNames: ['ARAKU', 'ARAKUVALLEY', 'ANANTHAGIRI -ARAKU'], hubs: ['Visakhapatnam'] },
