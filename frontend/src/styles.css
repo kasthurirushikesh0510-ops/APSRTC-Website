@@ -282,6 +282,14 @@ table.table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .legend span { display: inline-flex; gap: 6px; align-items: center; }
 .legend i { width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid var(--navy-100); display: inline-block; }
 .legend i.sel { background: var(--red); border-color: var(--red); } .legend i.bk { background: #EEF1F5; border-color: #E2E8F0; }
+/* ladies seats */
+.seat.ladies { background: #FDF2F8; border-color: #F472B6; color: #9D174D; }
+.seat.ladies::after { background: #F9A8D4; }
+.seat.ladies.sel { background: #DB2777; border-color: #DB2777; color: #fff; }
+.seat.ladies[disabled] { background: #F5E9EF; border-color: #EBD3DF; color: #C9A5B8; }
+.legend i.lady { background: #FDF2F8; border-color: #F472B6; }
+.badge.pink { background: #FDF2F8; color: #9D174D; }
+.seat-panel > :first-child { max-width: 290px; }
 
 /* booking steps */
 .steps { display: flex; gap: 0; counter-reset: s; margin-bottom: 22px; flex-wrap: wrap; }
@@ -441,6 +449,14 @@ table.table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .admin-side a { display: flex; align-items: center; gap: 10px; color: #CBD5E1; padding: 8px 10px; border-radius: 8px; font-size: 13.5px; font-weight: 500; }
 .admin-side a:hover { background: rgba(255,255,255,.06); text-decoration: none; color: #fff; }
 .admin-side a.on { background: var(--red); color: #fff; }
+.admin-search { position: relative; margin: 0 4px 6px; }
+.admin-search .input { height: 38px; font-size: 13.5px; }
+.admin-search.dark .input { background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.14); color: #fff; }
+.admin-search.dark .input::placeholder { color: #8494AD; } .admin-search.dark .icon { color: #8494AD; }
+.admin-search-results { position: absolute; left: 0; right: 0; top: calc(100% + 4px); background: #fff; border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow-lg); z-index: 90; padding: 6px; max-height: 360px; overflow-y: auto; }
+.admin-search-results button { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: none; padding: 9px 10px; border-radius: 7px; cursor: pointer; text-align: left; color: var(--text); font-size: 13.5px; }
+.admin-search-results button.hi { background: var(--navy-50); color: var(--navy); }
+.kbd { font-size: 11px; border: 1px solid var(--border-strong); border-radius: 4px; padding: 0 4px; color: var(--muted); margin-left: 4px; }
 .admin-top { background: #fff; border-bottom: 1px solid var(--border); height: 62px; display: flex; align-items: center; gap: 14px; padding: 0 24px; position: sticky; top: 0; z-index: 20; }
 .admin-main { padding: 24px; min-width: 0; }
 @media (max-width: 640px) { .admin-main { padding: 16px; } .admin-top { padding: 0 16px; } }

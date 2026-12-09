@@ -3,7 +3,7 @@ import { check, rules as R } from '../lib/validate.js';
 import { hashPassword, verifyPassword, passwordProblem, startSession, endSession, requirePassenger } from '../lib/auth.js';
 import { rateLimit } from '../lib/security.js';
 import { digits } from '../lib/util.js';
-import { quote } from '../services/pricing.js';
+import { quote, fareFactor } from '../services/pricing.js';
 import { publicBooking } from '../services/booking.js';
 
 export function passengerRoutes(app, ctx) {
@@ -110,7 +110,9 @@ export function passengerRoutes(app, ctx) {
   app.post('/api/bookings/quote', (req, res) => {
     const legs = (req.body.legs || []).slice(0, 2).map((L, k) => ({ ...engine.legInfo(L), seats: (L.seats || []).map(Number), role: k ? 'return' : 'onward' }));
     if (!legs.length) throw new HttpError(422, 'No journey selected');
-    res.json({ legs: legs.map(({ layout, ...l }) => l), quote: quote(getSettings(), legs.map((L) => ({ baseFare: L.baseFare, seats: L.seats, role: L.role }))) });
+    const settings = getSettings();
+    const factors = (req.body.ages || []).map((a) => fareFactor(settings, a));
+    res.json({ legs: legs.map(({ layout, ...l }) => l), quote: quote(settings, legs.map((L) => ({ baseFare: L.baseFare, seats: L.seats, role: L.role, factors }))) });
   });
   app.post('/api/bookings', rateLimit({ name: 'book', windowMs: 60000, max: 20 }), (req, res) => {
     const c = check(req.body.contact || {}, { mobile: R.mobile({ required: true }), email: R.email() });
@@ -118,7 +120,7 @@ export function passengerRoutes(app, ctx) {
       try { return check(p, { name: R.name({ required: true }), age: R.int({ required: true, min: 1, max: 110 }), gender: R.oneOf(['F', 'M', 'O'], { required: true }) }); }
       catch (e) { throw new HttpError(422, `Passenger ${i + 1}: ${Object.values(e.details || {})[0] || e.message}`, { ['passenger' + i]: e.details }); }
     });
-    const b = engine.createBooking({ legs: req.body.legs, passengers, contact: c, user: req.user });
+    const b = engine.createBooking({ legs: req.body.legs, passengers, contact: c, user: req.user, infants: Array.isArray(req.body.infants) ? req.body.infants.slice(0, 6) : [] });
     res.status(201).json({ ...publicBooking(b), accessKey: b.accessKey });
   });
   const loadAccessible = (req) => {

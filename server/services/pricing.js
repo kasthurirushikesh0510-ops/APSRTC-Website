@@ -20,6 +20,23 @@ export const DEFAULT_SETTINGS = {
   advanceReservationDays: 60,
   holdMinutes: 10,
   maxSeatsPerBooking: 6,
+  ladiesSeats: {
+    enabled: true,
+    seats2x2: [1, 2, 3, 4],
+    seats2x3: [1, 2, 3, 4, 5],
+    note: 'Seats reserved for women passengers. Demonstration rule - seat numbers are configurable; confirm the official reservation with APSRTC.',
+  },
+  childFare: {
+    enabled: true,
+    freeBelowAge: 5,
+    halfUpToAge: 12,
+    pct: 50,
+    note: 'Children under 5 travel free without a ticket or seat (on an adult\'s lap). Children aged 5 to 12 pay half the base fare; the reservation fee is charged per seat. Configurable demonstration rule - confirm with APSRTC.',
+  },
+  seniorCitizen: {
+    minAge: 60,
+    note: 'Passengers aged 60 and above are marked as senior citizens. Carry valid age proof. No concession is applied in this demonstration - any concession follows official APSRTC rules.',
+  },
   returnDiscount: {
     enabled: true,
     pct: 10,
@@ -91,25 +108,39 @@ export function farePerSeat(settings, type, km) {
 
 export function isReservable(settings, type) { return settings.reservableTypes.includes(type); }
 
-// legs: [{ baseFare, seats:[..], role:'onward'|'return' }]
+// fare share for a passenger by age: 1 = full, 0.5 = half (child)
+export function fareFactor(settings, age) {
+  const c = settings.childFare;
+  if (!c?.enabled || age == null || age === '') return 1;
+  return +age >= c.freeBelowAge && +age <= c.halfUpToAge ? (c.pct ?? 50) / 100 : 1;
+}
+
+// legs: [{ baseFare, seats:[..], role:'onward'|'return', factors?:[1, 0.5, ...] }]
 export function quote(settings, legs) {
   const both = legs.length === 2;
   const rd = settings.returnDiscount;
   let total = 0;
   const lines = [];
   const out = legs.map((L) => {
-    const base = L.baseFare * L.seats.length;
+    const factors = L.seats.map((_, i) => L.factors?.[i] ?? 1);
+    const disc = both && rd.enabled && L.role === 'return' ? rd.pct / 100 : 0;
+    const gross = factors.map((f) => Math.round(L.baseFare * f));
+    const seatFares = gross.map((g) => g - Math.round(g * disc)); // base fare actually paid per seat
+    const base = gross.reduce((a, b) => a + b, 0);
+    const discount = base - seatFares.reduce((a, b) => a + b, 0);
     const reservation = settings.fares.reservationFeePerSeat * L.seats.length;
-    const discount = both && rd.enabled && L.role === 'return' ? Math.round((base * rd.pct) / 100) : 0;
     const sub = base + reservation - discount;
     total += sub;
-    return { role: L.role, seats: L.seats.length, baseFarePerSeat: L.baseFare, base, reservation, discount, subtotal: sub };
+    const adults = factors.filter((f) => f === 1).length, children = factors.length - adults;
+    return { role: L.role, seats: L.seats.length, adults, children, childFare: children ? gross[factors.findIndex((f) => f !== 1)] : 0, baseFarePerSeat: L.baseFare, base, reservation, discount, subtotal: sub, seatFares };
   });
   const serviceCharge = settings.fares.serviceChargePerBooking;
   total += serviceCharge;
   out.forEach((l) => {
-    lines.push({ label: `${l.role === 'return' ? 'Return' : 'Onward'} base fare (${l.seats} x Rs ${l.baseFarePerSeat})`, amount: l.base });
-    lines.push({ label: `${l.role === 'return' ? 'Return' : 'Onward'} reservation fee`, amount: l.reservation });
+    const leg = l.role === 'return' ? 'Return' : 'Onward';
+    if (l.adults) lines.push({ label: `${leg} base fare (${l.adults} x Rs ${l.baseFarePerSeat})`, amount: l.baseFarePerSeat * l.adults });
+    if (l.children) lines.push({ label: `${leg} child fare (${l.children} x Rs ${l.childFare}, ${settings.childFare.pct}%)`, amount: l.base - l.baseFarePerSeat * l.adults });
+    lines.push({ label: `${leg} reservation fee`, amount: l.reservation });
     if (l.discount) lines.push({ label: `Return journey discount (${rd.pct}%)`, amount: -l.discount });
   });
   lines.push({ label: 'e-Ticket service charge', amount: serviceCharge });
@@ -123,14 +154,14 @@ export function cancellationQuote(settings, { departure, farePerSeatPaid, seats,
   const c = settings.cancellation;
   const hours = (departure.getTime() - now.getTime()) / 3600000;
   if (serviceCancelled) {
-    const amount = farePerSeatPaid * seats;
+    const amount = Math.round(farePerSeatPaid * seats);
     return { allowed: true, hoursBefore: hours, slab: 'Service cancelled by APSRTC: full fare refund (service charge excluded)', deductionPct: 0, fare: amount, deduction: 0, refund: amount };
   }
   if (hours < c.noCancellationWithinHours) {
     return { allowed: false, hoursBefore: hours, reason: hours < 0 ? 'The journey has already departed.' : `Online cancellation closes ${c.noCancellationWithinHours} hour before departure.` };
   }
   const slab = [...c.slabs].sort((a, b) => b.minHours - a.minHours).find((s) => hours >= s.minHours) || c.slabs.at(-1);
-  const fare = farePerSeatPaid * seats;
+  const fare = Math.round(farePerSeatPaid * seats);
   const deduction = Math.round((fare * slab.pct) / 100);
   return { allowed: true, hoursBefore: hours, slab: slab.label, deductionPct: slab.pct, fare, deduction, refund: fare - deduction, note: c.nonRefundable, source: c.source };
 }
@@ -150,3 +181,12 @@ export function cargoQuote(settings, { km, packages }) {
   });
   return { km: Math.round(km), ratePerKg: rate, lines, packages: count, actualKg: +actual.toFixed(2), chargeableKg: +chargeable.toFixed(2), total: charge, label: c.label };
 }
+
+// seats reserved for women on a given bus layout ('2+2' or '2+3')
+export function ladiesSeatsFor(settings, layout) {
+  const L = settings.ladiesSeats;
+  if (!L?.enabled) return [];
+  const list = layout.kind === '2+2' ? L.seats2x2 : L.seats2x3;
+  return (list || []).map(Number).filter((n) => n >= 1 && n <= layout.total);
+}
+export const isSenior = (settings, age) => +age >= (settings.seniorCitizen?.minAge || 60);

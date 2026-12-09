@@ -150,7 +150,8 @@ function SeatPanel({ r, date, pax, onContinue }) {
     <div className="seat-panel fade-in">
       <div>
         <h4>Select {pax} seat{pax > 1 ? 's' : ''}</h4>
-        <SeatMap layout={data.seats.layout} booked={data.seats.booked} selected={sel} max={pax} onToggle={(n) => setSel((s) => (s.includes(n) ? s.filter((x) => x !== n) : [...s, n]))} />
+        <SeatMap layout={data.seats.layout} booked={data.seats.booked} selected={sel} max={pax} ladies={data.seats.ladies} onToggle={(n) => setSel((s) => (s.includes(n) ? s.filter((x) => x !== n) : [...s, n]))} />
+        {sel.some((n) => data.seats.ladies?.includes(n)) && <div className="notice mt" style={{ background: '#FDF2F8', borderColor: '#FBCFE8', color: '#9D174D', padding: '10px 12px', fontSize: 13 }}><I.LuInfo size={16} /><span>Seat {sel.filter((n) => data.seats.ladies.includes(n)).join(', ')} is reserved for women — a female passenger must travel in it.</span></div>}
         <div className="xs muted mt">Seat occupancy is simulated for demonstration.</div>
       </div>
       <div className="stack" style={{ alignContent: 'start', minWidth: 0 }}>
@@ -163,7 +164,7 @@ function SeatPanel({ r, date, pax, onContinue }) {
         <hr className="divider" />
         <div className="row between"><span className="muted small">{sel.length || pax} × {money(fare)}</span><span className="price" style={{ fontSize: 20 }}>{money(fare * (sel.length || pax))}</span></div>
         <div className="xs muted">Base fare (demo). Reservation fee and service charge added at checkout.</div>
-        <Button block className="mt" disabled={sel.length !== pax || loading} onClick={() => onContinue({ serviceId: r.serviceId, date, fromSeq, toSeq, seats: sel, summary: { number: r.number, typeLabel: r.typeLabel, depart: data.leg.board.time, arrive: data.leg.alight.time, board: data.leg.board.name, alight: data.leg.alight.name, fare } })}>
+        <Button block className="mt" disabled={sel.length !== pax || loading} onClick={() => onContinue({ serviceId: r.serviceId, date, fromSeq, toSeq, seats: sel, ladies: data.seats.ladies || [], summary: { number: r.number, typeLabel: r.typeLabel, depart: data.leg.board.time, arrive: data.leg.alight.time, board: data.leg.board.name, alight: data.leg.alight.name, fare } })}>
           {sel.length !== pax ? `Select ${pax - sel.length} more seat${pax - sel.length > 1 ? 's' : ''}` : 'Continue'} <I.LuArrowRight size={16} />
         </Button>
       </div>
@@ -182,26 +183,49 @@ export function PassengersPage() {
   const [quote, setQuote] = useState(null);
   const [qErr, setQErr] = useState(null);
   const [people, setPeople] = useState(() => Array.from({ length: pax }, (_, i) => ({ name: i === 0 && user ? user.name.replace(/ \(.*\)/, '') : '', age: '', gender: '' })));
+  const { data: rules } = useApi('/api/settings/public');
+  const seniorAge = rules?.seniorCitizen?.minAge || 60;
+  // give ladies seats to female passengers first; everyone else gets the remaining seats
+  const seatPlan = useMemo(() => (draft.legs || []).map((L) => {
+    const ladies = L.ladies || [];
+    const ls = L.seats.filter((s) => ladies.includes(s)), ns = L.seats.filter((s) => !ladies.includes(s));
+    const out = Array(people.length);
+    people.forEach((p, i) => { if (p.gender === 'F') out[i] = ls.length ? ls.shift() : ns.shift(); });
+    people.forEach((p, i) => { if (p.gender !== 'F') out[i] = ns.length ? ns.shift() : ls.shift(); });
+    return { seats: out, ladies };
+  }), [people, draft.legs]);
   const [contact, setContact] = useState({ mobile: user?.mobile || '', email: user?.email || '' });
   const [errs, setErrs] = useState({});
   const [busy, setBusy] = useState(false);
   const [agree, setAgree] = useState(false);
   useEffect(() => { if (user) { setContact((c) => ({ mobile: c.mobile || user.mobile, email: c.email || user.email })); setPeople((p) => p.map((x, i) => (i === 0 && !x.name ? { ...x, name: user.name.replace(/ \(.*\)/, '') } : x))); } }, [user]);
+  const [infants, setInfants] = useState([]);
+  const cf = rules?.childFare || { enabled: true, freeBelowAge: 5, halfUpToAge: 12, pct: 50 };
+  const isChild = (age) => cf.enabled && age !== '' && +age >= cf.freeBelowAge && +age <= cf.halfUpToAge;
+  const tooYoung = (age) => cf.enabled && age !== '' && +age >= 0 && +age < cf.freeBelowAge;
+  const agesKey = people.map((p) => (p.age === '' ? '' : +p.age)).join(',');
+  // re-price whenever ages change (children pay the child fare)
   useEffect(() => {
     if (!draft.legs?.length) return;
-    api('/api/bookings/quote', { method: 'POST', body: { legs: draft.legs } }).then(setQuote).catch(setQErr);
-  }, []);
+    const t = setTimeout(() => {
+      api('/api/bookings/quote', { method: 'POST', body: { legs: draft.legs, ages: people.map((p) => (p.age === '' ? null : +p.age)) } }).then(setQuote).catch(setQErr);
+    }, 250);
+    return () => clearTimeout(t);
+  }, [agesKey]);
   if (!draft.legs?.length || (draft.ret && draft.legs.length < 2)) return <div className="container page-body"><Empty icon={I.LuTicket} title="No journey selected"><ButtonLink to="/search">Search buses</ButtonLink></Empty></div>;
 
   const validate = () => {
     const e = {};
     people.forEach((p, i) => {
       if (!p.name || p.name.trim().length < 2 || !/^[\p{L}\p{M} .'-]+$/u.test(p.name)) e['n' + i] = 'Enter a valid name';
-      if (!(+p.age >= 1 && +p.age <= 110)) e['a' + i] = 'Age 1–110';
+      if (p.age === '' || !(+p.age >= 0 && +p.age <= 110)) e['a' + i] = 'Enter age';
+      else if (tooYoung(p.age)) e['a' + i] = `Under ${cf.freeBelowAge}: no ticket needed`;
       if (!p.gender) e['g' + i] = 'Select';
+      else if (p.gender !== 'F') { const bad = seatPlan.map((L) => L.seats[i]).filter((s, k) => seatPlan[k].ladies.includes(s)); if (bad.length) e['g' + i] = `Seat ${bad.join(', ')} is reserved for women`; }
     });
     if (!/^[6-9]\d{9}$/.test(contact.mobile)) e.mobile = 'Enter a valid 10-digit mobile number';
     if (contact.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contact.email)) e.email = 'Enter a valid email';
+    infants.forEach((c, k) => { if (!c.name || c.name.trim().length < 2) e['in' + k] = 'Enter name'; if (c.age === '' || +c.age < 0 || +c.age >= cf.freeBelowAge) e['ia' + k] = `0–${cf.freeBelowAge - 1}`; });
     if (!agree) e.agree = 'Please accept to continue';
     setErrs(e);
     return !Object.keys(e).length;
@@ -211,7 +235,8 @@ export function PassengersPage() {
     if (!validate()) return;
     setBusy(true);
     try {
-      const b = await api('/api/bookings', { method: 'POST', body: { legs: draft.legs, passengers: people.map((p) => ({ ...p, age: +p.age })), contact } });
+      const legs = draft.legs.map((L, k) => ({ serviceId: L.serviceId, date: L.date, fromSeq: L.fromSeq, toSeq: L.toSeq, seats: seatPlan[k].seats }));
+      const b = await api('/api/bookings', { method: 'POST', body: { legs, passengers: people.map((p) => ({ ...p, age: +p.age })), contact, infants: infants.map((c) => ({ name: c.name.trim(), age: +c.age })) } });
       keyStore.set(b.pnr, b.accessKey);
       navigate('/book/pay/' + b.pnr);
     } catch (e) { toast(e.message, 'error'); if (e.status === 409) history.back(); } finally { setBusy(false); }
@@ -229,15 +254,35 @@ export function PassengersPage() {
               <div className="card-head"><h3><I.LuUsers size={17} /> Passengers</h3><span className="small muted">{pax} seat{pax > 1 ? 's' : ''} per journey</span></div>
               <div className="card-pad stack">
                 {people.map((p, i) => (
-                  <div key={i} className="grid" style={{ gridTemplateColumns: 'minmax(0,2fr) 90px 150px', gap: 12, alignItems: 'start' }}>
+                  <div key={i} className="grid" style={{ gridTemplateColumns: 'minmax(0,2fr) 90px 150px 120px', gap: 12, alignItems: 'start' }}>
                     <Input label={`Passenger ${i + 1} name`} value={p.name} onChange={(e) => upd(i, 'name', e.target.value)} error={errs['n' + i]} autoComplete="name" maxLength={60} />
                     <Input label="Age" type="number" min="1" max="110" value={p.age} onChange={(e) => upd(i, 'age', e.target.value)} error={errs['a' + i]} />
                     <Select label="Gender" value={p.gender} onChange={(e) => upd(i, 'gender', e.target.value)} error={errs['g' + i]} placeholder="Select" options={[{ value: 'F', label: 'Female' }, { value: 'M', label: 'Male' }, { value: 'O', label: 'Other' }]} />
+                    <div className="field"><label>Seat</label><div className="row wrap" style={{ gap: 4, minHeight: 44 }}>{seatPlan.map((L, k) => { const s = L.seats[i]; const lady = L.ladies.includes(s); return <span key={k} className={'badge ' + (lady ? 'pink' : 'gray')} title={(k ? 'Return' : 'Onward') + (lady ? ' · ladies seat' : '')}>{seatPlan.length > 1 ? (k ? 'R ' : 'O ') : ''}{s}{lady ? ' ♀' : ''}</span>; })}</div></div>
+                    {+p.age >= seniorAge && <div className="full" style={{ gridColumn: '1 / -1', marginTop: -6 }}><Badge tone="gold"><I.LuStar size={12} /> Senior citizen ({seniorAge}+)</Badge></div>}
+                    {isChild(p.age) && <div className="full" style={{ gridColumn: '1 / -1', marginTop: -6 }}><Badge tone="blue"><I.LuBaby size={12} /> Child ({cf.freeBelowAge}–{cf.halfUpToAge}) · {cf.pct === 50 ? 'half' : cf.pct + '%'} fare</Badge></div>}
+                    {tooYoung(p.age) && <div className="full" style={{ gridColumn: '1 / -1', marginTop: -6 }}><Notice tone="warn"><span className="small">Children under {cf.freeBelowAge} travel free and don't need a seat. Remove this passenger by going back and choosing {pax - 1 || 'fewer'} seat{pax - 1 === 1 ? '' : 's'}, then add the child under <b>“Children under {cf.freeBelowAge}”</b> below.</span></Notice></div>}
                   </div>
                 ))}
-                <div className="xs muted">Seats: {draft.legs.map((L, i) => `${i ? 'return' : 'onward'} ${L.seats.join(', ')}`).join(' · ')} (assigned in passenger order)</div>
+                {seatPlan.some((L) => L.seats.some((s) => L.ladies.includes(s))) && <div className="xs" style={{ color: '#9D174D' }}>♀ Ladies seats are given to female passengers automatically. {rules?.ladiesSeats?.note}</div>}
+                {people.some((p) => +p.age >= seniorAge) && <Notice title="Senior citizen passenger"><span className="small">{rules?.seniorCitizen?.note || 'Carry valid age proof.'}</span></Notice>}
               </div>
             </div>
+            {cf.enabled && <div className="card">
+              <div className="card-head"><h3><I.LuBaby size={17} /> Children under {cf.freeBelowAge} <span className="badge green" style={{ marginLeft: 6 }}>Free · no ticket</span></h3>
+                <Button type="button" size="sm" variant="outline" disabled={infants.length >= pax} onClick={() => setInfants([...infants, { name: '', age: '' }])}><I.LuPlus size={14} /> Add child</Button></div>
+              <div className="card-pad stack">
+                {!infants.length && <p className="small muted mb0">Travelling with a child under {cf.freeBelowAge}? Add them here — they travel free on an adult's lap without a seat (up to one per ticketed passenger).</p>}
+                {infants.map((c, k) => (
+                  <div key={k} className="grid" style={{ gridTemplateColumns: 'minmax(0,2fr) 90px 40px', gap: 12, alignItems: 'end' }}>
+                    <Input label={`Child ${k + 1} name`} value={c.name} maxLength={60} error={errs['in' + k]} onChange={(e) => setInfants(infants.map((x, j) => (j === k ? { ...x, name: e.target.value } : x)))} />
+                    <Input label="Age" type="number" min="0" max={cf.freeBelowAge - 1} value={c.age} error={errs['ia' + k]} onChange={(e) => setInfants(infants.map((x, j) => (j === k ? { ...x, age: e.target.value } : x)))} />
+                    <button type="button" className="icon-btn" aria-label="Remove child" onClick={() => setInfants(infants.filter((_, j) => j !== k))} style={{ marginBottom: errs['in' + k] || errs['ia' + k] ? 22 : 3 }}><I.LuTrash2 size={15} /></button>
+                  </div>
+                ))}
+                <p className="xs muted mb0">{cf.note}</p>
+              </div>
+            </div>}
             <div className="card">
               <div className="card-head"><h3><I.LuPhone size={17} /> Contact details</h3></div>
               <div className="card-pad form-grid">
