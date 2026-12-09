@@ -1,7 +1,7 @@
 // Booking engine: legs, seat maps, holds, payment simulation, cancellation & refunds.
 import { HttpError } from '../lib/app.js';
 import { rid, digits, hhmm, addDays, nowIST, istToDate, titleCase } from '../lib/util.js';
-import { seatLayout, simulatedBooked, farePerSeat, isReservable, quote, cancellationQuote } from './pricing.js';
+import { seatLayout, simulatedBooked, farePerSeat, isReservable, quote, cancellationQuote, ladiesSeatsFor, isSenior, fareFactor } from './pricing.js';
 
 export function makeBookingEngine({ db, net, settings: getSettings, audit, notify }) {
   const ACTIVE = new Set(['CONFIRMED', 'PARTIALLY_CANCELLED', 'PENDING_PAYMENT']);
@@ -49,7 +49,8 @@ export function makeBookingEngine({ db, net, settings: getSettings, audit, notif
   function seatMap(q) {
     const leg = legInfo(q);
     const { taken } = takenSeats(q.serviceId, q.date);
-    return { leg, seats: { layout: leg.layout, booked: [...taken].sort((a, b) => a - b), available: leg.layout.total - taken.size } };
+    const settings = getSettings();
+    return { leg, seats: { layout: leg.layout, booked: [...taken].sort((a, b) => a - b), available: leg.layout.total - taken.size, ladies: ladiesSeatsFor(settings, leg.layout), ladiesNote: settings.ladiesSeats?.note }, seniorCitizen: settings.seniorCitizen };
   }
 
   function validateDate(date, depMin) {
@@ -63,8 +64,20 @@ export function makeBookingEngine({ db, net, settings: getSettings, audit, notif
   function newPNR() { let p; do { p = 'DM' + digits(8); } while (db.findOne('bookings', (b) => b.pnr === p)); return p; }
 
   // Create a pending booking (seat hold) from legs + passengers + contact
-  function createBooking({ legs, passengers, contact, user, allowPast = false }) {
+  function createBooking({ legs, passengers, contact, user, allowPast = false, infants = [] }) {
     const settings = getSettings();
+    const cf = settings.childFare;
+    if (cf?.enabled) {
+      passengers.forEach((p, i) => {
+        if (+p.age < cf.freeBelowAge) throw new HttpError(422, `${p.name}: children under ${cf.freeBelowAge} travel free without a ticket. Add them as an accompanying child instead of a seat.`, { ['passenger' + i]: { age: `Under ${cf.freeBelowAge} - no ticket needed` } });
+      });
+    }
+    infants = (infants || []).map((c) => ({ name: String(c.name || '').replace(/[<>]/g, '').trim().slice(0, 60), age: +c.age }));
+    if (infants.length > passengers.length) throw new HttpError(422, 'Each child under 5 must travel with a ticketed passenger (at most one per passenger)');
+    infants.forEach((c) => {
+      if (c.name.length < 2) throw new HttpError(422, 'Enter the name of each child under 5');
+      if (!(Number.isInteger(c.age) && c.age >= 0 && c.age < (cf?.freeBelowAge || 5))) throw new HttpError(422, `${c.name}: age must be between 0 and ${(cf?.freeBelowAge || 5) - 1}`);
+    });
     if (!legs?.length || legs.length > 2) throw new HttpError(422, 'Select one or two journeys');
     if (!passengers?.length || passengers.length > settings.maxSeatsPerBooking) throw new HttpError(422, `Between 1 and ${settings.maxSeatsPerBooking} passengers allowed`);
     const built = legs.map((L, k) => {
@@ -79,17 +92,26 @@ export function makeBookingEngine({ db, net, settings: getSettings, audit, notif
         if (!(seat >= 1 && seat <= layout.total)) throw new HttpError(422, `Seat ${seat} does not exist`);
         if (taken.has(seat)) throw new HttpError(409, `Seat ${seat} was just booked by someone else. Please choose another seat.`);
       }
+      const ladies = ladiesSeatsFor(settings, layout);
+      seats.forEach((seat, p) => {
+        if (ladies.includes(seat) && passengers[p].gender !== 'F') {
+          throw new HttpError(422, `Seat ${seat} is reserved for women. Give it to a female passenger or choose another seat for ${passengers[p].name}.`, { ['passenger' + p]: { gender: `Seat ${seat} is a ladies seat` } });
+        }
+      });
       const { layout: _l, reservable, ...rest } = info;
-      return { ...rest, role: k === 0 ? 'onward' : 'return', seats };
+      return { ...rest, role: k === 0 ? 'onward' : 'return', seats, ladiesSeats: seats.filter((x) => ladies.includes(x)) };
     });
     if (built.length === 2 && built[1].departure <= built[0].arrival) throw new HttpError(422, 'Return journey must depart after the onward journey arrives');
-    const fare = quote(settings, built.map((L) => ({ baseFare: L.baseFare, seats: L.seats, role: L.role })));
-    built.forEach((L, k) => { L.discountPerSeat = fare.legs[k].discount ? Math.round(fare.legs[k].discount / L.seats.length) : 0; });
+    const factors = passengers.map((p) => fareFactor(settings, p.age));
+    const fare = quote(settings, built.map((L) => ({ baseFare: L.baseFare, seats: L.seats, role: L.role, factors })));
+    built.forEach((L, k) => { L.seatFares = fare.legs[k].seatFares; L.discountPerSeat = fare.legs[k].discount ? Math.round(fare.legs[k].discount / L.seats.length) : 0; });
     const b = db.insert('bookings', {
       pnr: newPNR(), status: 'PENDING_PAYMENT', demo: true,
       userId: user?.id || null, guest: !user,
       contact: { mobile: contact.mobile, email: contact.email || '' },
-      passengers: passengers.map((p, i) => ({ id: 'P' + (i + 1), name: p.name, age: +p.age, gender: p.gender, status: 'CONFIRMED' })),
+      passengers: passengers.map((p, i) => ({ id: 'P' + (i + 1), name: p.name, age: +p.age, gender: p.gender, status: 'CONFIRMED', senior: isSenior(settings, p.age), fareType: factors[i] < 1 ? 'CHILD' : 'ADULT' })),
+      infants,
+      seniorCount: passengers.filter((p) => isSenior(settings, p.age)).length,
       legs: built, fare, tripType: built.length === 2 ? 'ROUND_TRIP' : 'ONE_WAY',
       holdUntil: new Date(Date.now() + settings.holdMinutes * 60000).toISOString(),
       accessKey: rid('', 24),
@@ -153,7 +175,8 @@ export function makeBookingEngine({ db, net, settings: getSettings, audit, notif
     const idx = booking.passengers.map((p, i) => (passengerIds.includes(p.id) && p.status !== 'CANCELLED' ? i : -1)).filter((i) => i >= 0);
     if (!idx.length) throw new HttpError(422, 'Select at least one passenger to cancel');
     const legs = booking.legs.map((L) => {
-      const q = cancellationQuote(settings, { departure: new Date(L.departure), farePerSeatPaid: L.baseFare - (L.discountPerSeat || 0), seats: idx.length, serviceCancelled: !!L.serviceCancelled });
+      const paid = idx.reduce((a, i) => a + (L.seatFares ? L.seatFares[i] : L.baseFare - (L.discountPerSeat || 0)), 0);
+      const q = cancellationQuote(settings, { departure: new Date(L.departure), farePerSeatPaid: paid / idx.length, seats: idx.length, serviceCancelled: !!L.serviceCancelled });
       return { role: L.role, serviceNumber: L.serviceNumber, date: L.date, seats: idx.map((i) => L.seats[i]), ...q };
     });
     const allowedLegs = legs.filter((l) => l.allowed);

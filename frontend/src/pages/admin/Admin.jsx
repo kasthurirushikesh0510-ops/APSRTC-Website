@@ -39,12 +39,86 @@ function AdminLogin({ onLogin }) {
   );
 }
 
+// extra words people may type, per module
+const KEYWORDS = {
+  dashboard: 'home overview kpi summary', insights: 'punctuality delay depot performance on time fleet analytics', reports: 'export csv report analytics revenue download',
+  passengers: 'users customers accounts people', bookings: 'pnr tickets reservations orders', 'ticket-status': 'pnr enquiry lookup find ticket status',
+  cancellations: 'cancel cancelled', refunds: 'refund money back', wallet: 'ewallet balance cashback top up', grievances: 'complaint complaints feedback issue grv',
+  buses: 'fleet vehicle registration bus', categories: 'bus type class ac sleeper vennela indra', routes: 'corridor route', stops: 'bus stop station place',
+  trips: 'service services trip number', timetable: 'schedule timings time table', schedules: 'assignment bus allocation', 'service-alerts': 'delay cancelled service alert status',
+  shipments: 'cargo parcel awb consignment logistics tracking', businesses: 'business customer cargo account login', enquiries: 'cargo enquiry question',
+  gallery: 'photos images pictures upload', tourism: 'tourist places destinations photos araku', buspass: 'pwd divyang sadarem pass disability', women: 'ladies women free travel aadhaar',
+  knowledge: 'mitra chatbot ai faq answers', faqs: 'questions help', notifications: 'announcement broadcast message notice', roles: 'staff users admin role permission password',
+  audit: 'logs history activity', settings: 'logo branding fare discount ladies seats senior child configuration',
+};
+function matchModules(modules, q) {
+  const k = q.trim().toLowerCase();
+  if (!k) return [];
+  const words = k.split(/\s+/);
+  return modules.map((m) => {
+    const hay = `${m.label} ${m.group} ${m.key} ${KEYWORDS[m.key] || ''}`.toLowerCase();
+    let score = 0;
+    if (m.label.toLowerCase().startsWith(k)) score += 10;
+    if (m.label.toLowerCase().includes(k)) score += 5;
+    words.forEach((w) => { if (hay.includes(w)) score += 2; });
+    return { m, score };
+  }).filter((x) => x.score > 0 && words.every((w) => `${x.m.label} ${x.m.group} ${x.m.key} ${KEYWORDS[x.m.key] || ''}`.toLowerCase().includes(w))).sort((a, b) => b.score - a.score).map((x) => x.m);
+}
+// record shortcuts: PNR, AWB, grievance, refund, transaction numbers
+function recordShortcuts(modules, q) {
+  const v = q.trim().toUpperCase();
+  const has = (k) => modules.some((m) => m.key === k);
+  const out = [];
+  if (/^DM\d{3,8}$/.test(v) && has('bookings')) out.push({ label: `Find booking ${v}`, to: '/admin/bookings?q=' + v, icon: I.LuTicket });
+  if (/^9\d{3,11}$/.test(v) && has('shipments')) out.push({ label: `Find consignment AWB ${v}`, to: '/admin/shipments?q=' + v, icon: I.LuPackage });
+  if (/^GRV\d{2,7}$/.test(v) && has('grievances')) out.push({ label: `Find grievance ${v}`, to: '/admin/grievances?q=' + v, icon: I.LuMessageSquare });
+  if (/^RFD\d{2,9}$/.test(v) && has('refunds')) out.push({ label: `Find refund ${v}`, to: '/admin/refunds?q=' + v, icon: I.LuUndo2 });
+  if (/^[6-9]\d{9}$/.test(v) && has('bookings')) out.push({ label: `Bookings with mobile ${v}`, to: '/admin/bookings?q=' + v, icon: I.LuPhone });
+  if (/^AP-?DEMO-?\d+$/.test(v) && has('buses')) out.push({ label: `Find bus ${v}`, to: '/admin/buses?q=' + v, icon: I.LuBus });
+  return out;
+}
+
+function AdminSearch({ modules, onGo, autoFocus, dark }) {
+  const [q, setQ] = useState('');
+  const [hi, setHi] = useState(0);
+  const { navigate } = useRouter();
+  const results = [...recordShortcuts(modules, q), ...matchModules(modules, q).map((m) => ({ label: m.label, sub: m.group, to: '/admin/' + m.key, icon: ICONS[m.icon] || I.LuCircle }))].slice(0, 8);
+  useEffect(() => setHi(0), [q]);
+  const go = (r) => { if (!r) return; navigate(r.to); setQ(''); onGo?.(); };
+  return (
+    <div className={'admin-search' + (dark ? ' dark' : '')}>
+      <div className="place-input">
+        <span className="icon"><I.LuSearch size={15} /></span>
+        <input className="input" value={q} autoFocus={autoFocus} placeholder="Search modules, PNR, AWB…" aria-label="Search admin" role="combobox" aria-expanded={results.length > 0}
+          onChange={(e) => setQ(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowDown') { e.preventDefault(); setHi((h) => Math.min(h + 1, results.length - 1)); }
+            if (e.key === 'ArrowUp') { e.preventDefault(); setHi((h) => Math.max(h - 1, 0)); }
+            if (e.key === 'Enter') { e.preventDefault(); go(results[hi]); }
+            if (e.key === 'Escape') { setQ(''); onGo?.(); }
+          }} />
+      </div>
+      {q.trim() && (
+        <div className="admin-search-results" role="listbox">
+          {results.length ? results.map((r, i) => (
+            <button key={r.to + r.label} type="button" role="option" aria-selected={i === hi} className={i === hi ? 'hi' : ''} onMouseEnter={() => setHi(i)} onMouseDown={(e) => { e.preventDefault(); go(r); }}>
+              <r.icon size={15} /><span className="grow">{r.label}</span>{r.sub && <span className="xs muted">{r.sub}</span>}
+            </button>
+          )) : <div className="xs muted" style={{ padding: '10px 12px' }}>No module matches "{q}"</div>}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function AdminShell({ moduleKey }) {
   const { staff, setStaff } = useSession();
   const { navigate } = useRouter();
   const { data: meta, error } = useApi('/api/admin/meta');
   const [side, setSide] = useState(false);
+  const [palette, setPalette] = useState(false);
   const mod = meta?.modules.find((m) => m.key === moduleKey);
+  useEffect(() => { const k = (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette(true); } }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
   useTitle('Admin · ' + (mod?.label || ''));
   useEffect(() => setSide(false), [moduleKey]);
   if (error) return <div className="container page-body"><Notice tone="error">{error.message}</Notice></div>;
@@ -76,6 +150,14 @@ function AdminShell({ moduleKey }) {
             : <Resource mod={mod} meta={meta} key={mod.key} />}
         </main>
       </div>
+      {palette && (
+        <div className="modal-back" style={{ alignItems: 'start', paddingTop: '12vh' }} onMouseDown={(e) => e.target === e.currentTarget && setPalette(false)}>
+          <div className="modal" style={{ overflow: 'visible' }} role="dialog" aria-label="Search admin">
+            <div className="modal-body"><AdminSearch modules={meta.modules} autoFocus onGo={() => setPalette(false)} />
+              <p className="xs muted mt mb0">Type a module (e.g. "refunds", "complaint", "logo") or a PNR, AWB, GRV, refund or mobile number. ↑ ↓ to move, Enter to open, Esc to close.</p></div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -90,6 +172,10 @@ function Dashboard() {
       {data.bookingsByDay.length > 0 && <div className="grid" style={{ gridTemplateColumns: 'minmax(0,2fr) minmax(0,1fr)', gap: 20 }}>
         <div className="card"><div className="card-head"><h3>Bookings & demo revenue — last 30 days</h3></div><div className="card-pad"><LineChart data={data.bookingsByDay} x={(d) => fmtDate(d.date, { day: 'numeric', month: 'short' })} series={[{ key: 'revenue', label: 'Revenue', money: true, color: '#183153' }]} /><BarChart data={data.bookingsByDay} label={(d) => fmtDate(d.date, { day: 'numeric' })} value={(d) => d.bookings} height={130} color="#B71C2C" /></div></div>
         <div className="card"><div className="card-head"><h3>Payment methods</h3></div><div className="card-pad"><Donut data={data.byPayment} /></div><div className="card-head" style={{ borderTop: '1px solid var(--border)' }}><h3>By category</h3></div><div className="card-pad"><BarList data={data.byCategory} /></div></div>
+      </div>}
+      {data.ageGroups?.length > 0 && <div className="grid g2">
+        <div className="card"><div className="card-head"><h3>Passengers by age group</h3><Link to="/admin/reports?type=seniors" className="small">Senior citizens report</Link></div><div className="card-pad"><BarList data={data.ageGroups.map((g) => ({ ...g, color: /Senior/.test(g.label) ? '#B45309' : '#183153' }))} /></div></div>
+        <div className="card"><div className="card-head"><h3>Passengers by gender</h3></div><div className="card-pad"><Donut data={data.genders.map((g) => ({ ...g, color: g.label === 'Female' ? '#DB2777' : g.label === 'Male' ? '#183153' : '#64748B' }))} /></div></div>
       </div>}
       <div className="grid g3">
         {data.grievancesByType.length > 0 && <div className="card"><div className="card-head"><h3>Grievances by type</h3></div><div className="card-pad"><BarList data={data.grievancesByType} color="#B71C2C" /></div></div>}
@@ -128,7 +214,8 @@ function Insights() {
 
 // ---------- reports ----------
 function Reports() {
-  const [type, setType] = useState('bookings');
+  const { query } = useRouter();
+  const [type, setType] = useState(query.type || 'bookings');
   const [from, setFrom] = useState(addDays(todayIST(), -30));
   const [to, setTo] = useState(todayIST());
   const { data, error } = useApi('/api/admin/reports/' + type + '?' + qs({ from, to }));
@@ -136,7 +223,7 @@ function Reports() {
   return (
     <div className="card">
       <div className="toolbar">
-        <select className="select" style={{ maxWidth: 220 }} value={type} onChange={(e) => setType(e.target.value)} aria-label="Report type">{[['bookings', 'Bookings'], ['revenue', 'Revenue (daily)'], ['cancellations', 'Cancellations'], ['grievances', 'Grievances'], ['cargo', 'Cargo shipments'], ['wallet', 'Wallet transactions']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+        <select className="select" style={{ maxWidth: 220 }} value={type} onChange={(e) => setType(e.target.value)} aria-label="Report type">{[['bookings', 'Bookings'], ['seniors', 'Senior citizen passengers'], ['revenue', 'Revenue (daily)'], ['cancellations', 'Cancellations'], ['grievances', 'Grievances'], ['cargo', 'Cargo shipments'], ['wallet', 'Wallet transactions']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
         <input className="input" type="date" style={{ maxWidth: 160 }} value={from} onChange={(e) => setFrom(e.target.value)} aria-label="From" />
         <input className="input" type="date" style={{ maxWidth: 160 }} value={to} onChange={(e) => setTo(e.target.value)} aria-label="To" />
         <span className="grow" />
@@ -154,7 +241,8 @@ function Reports() {
 
 // ---------- ticket lookup ----------
 function TicketLookup() {
-  const [q, setQ] = useState('');
+  const { query } = useRouter();
+  const [q, setQ] = useState((query.q || '').toUpperCase());
   const deb = useDebounced(q, 300);
   const { data } = useApi(deb.length >= 4 ? '/api/admin/r/bookings?' + qs({ q: deb, pageSize: 10 }) : null);
   const [view, setView] = useState(null);
@@ -181,7 +269,9 @@ const cell = (v, k) => {
 };
 function Resource({ mod, meta }) {
   const toast = useToast();
-  const [q, setQ] = useState('');
+  const { query } = useRouter();
+  const [q, setQ] = useState(query.q || '');
+  useEffect(() => { if (query.q != null) setQ(query.q); }, [query.q]);
   const deb = useDebounced(q, 250);
   const [filters, setFilters] = useState({});
   const [page, setPage] = useState(1);
@@ -389,6 +479,20 @@ function Settings() {
         <div className="card card-pad-lg stack"><h3>Return-journey discount</h3><label className="check"><input type="checkbox" checked={data.returnDiscount.enabled} onChange={(e) => set('returnDiscount.enabled', e.target.checked)} /> Enabled</label><Input label="Discount % (return base fare)" type="number" value={data.returnDiscount.pct} onChange={(e) => set('returnDiscount.pct', +e.target.value)} /><Input textarea label="Conditions shown to passengers" value={data.returnDiscount.conditions} onChange={(e) => set('returnDiscount.conditions', e.target.value)} /></div>
         <div className="card card-pad-lg stack"><h3>Reservation</h3><Input label="Advance reservation (days)" type="number" value={data.advanceReservationDays} onChange={(e) => set('advanceReservationDays', +e.target.value)} /><Input label="Seat hold (minutes)" type="number" value={data.holdMinutes} onChange={(e) => set('holdMinutes', +e.target.value)} /><Input label="Max seats per booking" type="number" value={data.maxSeatsPerBooking} onChange={(e) => set('maxSeatsPerBooking', +e.target.value)} /><Input label="Reservation fee per seat (₹, demo)" type="number" value={data.fares.reservationFeePerSeat} onChange={(e) => set('fares.reservationFeePerSeat', +e.target.value)} /><Input label="Service charge per booking (₹, demo)" type="number" value={data.fares.serviceChargePerBooking} onChange={(e) => set('fares.serviceChargePerBooking', +e.target.value)} /></div>
         <div className="card card-pad-lg stack"><h3>e-Wallet</h3><Input label="Cashback % (wallet-paid bookings)" type="number" value={data.wallet.cashbackPct} onChange={(e) => set('wallet.cashbackPct', +e.target.value)} /><Input label="Cashback label" value={data.wallet.cashbackLabel} onChange={(e) => set('wallet.cashbackLabel', e.target.value)} /><Input label="Maximum balance (₹)" type="number" value={data.wallet.maxBalance} onChange={(e) => set('wallet.maxBalance', +e.target.value)} /></div>
+        <div className="card card-pad-lg stack"><h3>Ladies seats, senior citizens & child fares</h3>
+          <label className="check"><input type="checkbox" checked={!!data.ladiesSeats.enabled} onChange={(e) => set('ladiesSeats.enabled', e.target.checked)} /> Reserve seats for women</label>
+          <Input label="Ladies seats on 2+2 buses (seat numbers)" value={Array.isArray(data.ladiesSeats.seats2x2) ? data.ladiesSeats.seats2x2.join(', ') : data.ladiesSeats.seats2x2} onChange={(e) => set('ladiesSeats.seats2x2', e.target.value)} hint="Comma separated, 1-40 — e.g. 1, 2, 3, 4" />
+          <Input label="Ladies seats on 2+3 buses (seat numbers)" value={Array.isArray(data.ladiesSeats.seats2x3) ? data.ladiesSeats.seats2x3.join(', ') : data.ladiesSeats.seats2x3} onChange={(e) => set('ladiesSeats.seats2x3', e.target.value)} hint="Comma separated, 1-50" />
+          <Input label="Senior citizen from age" type="number" value={data.seniorCitizen.minAge} onChange={(e) => set('seniorCitizen.minAge', +e.target.value)} />
+          <hr className="divider" />
+          <label className="check"><input type="checkbox" checked={!!data.childFare.enabled} onChange={(e) => set('childFare.enabled', e.target.checked)} /> Child fares</label>
+          <div className="grid g3" style={{ gap: 10 }}>
+            <Input label="Free below age" type="number" value={data.childFare.freeBelowAge} onChange={(e) => set('childFare.freeBelowAge', +e.target.value)} />
+            <Input label="Child fare up to age" type="number" value={data.childFare.halfUpToAge} onChange={(e) => set('childFare.halfUpToAge', +e.target.value)} />
+            <Input label="Child fare %" type="number" value={data.childFare.pct} onChange={(e) => set('childFare.pct', +e.target.value)} />
+          </div>
+          <p className="xs muted mb0">Demonstration rules — confirm the official ladies-seat allocation and senior-citizen rules with APSRTC.</p>
+        </div>
         <div className="card card-pad-lg stack"><h3>Promotions (homepage)</h3>{data.promotions.map((p, i) => <div key={p.id} className="stack" style={{ borderBottom: '1px solid var(--border)', paddingBottom: 10 }}><label className="check"><input type="checkbox" checked={p.active} onChange={(e) => { const n = [...data.promotions]; n[i] = { ...p, active: e.target.checked }; set('promotions', n); }} /> Active</label><Input label="Title" value={p.title} onChange={(e) => { const n = [...data.promotions]; n[i] = { ...p, title: e.target.value }; set('promotions', n); }} /><Input label="Text" value={p.text} onChange={(e) => { const n = [...data.promotions]; n[i] = { ...p, text: e.target.value }; set('promotions', n); }} /></div>)}</div>
         <div className="card card-pad-lg"><h3>Demo fare rates (₹ per km)</h3><div className="grid g2" style={{ gap: 10 }}>{Object.entries(data.fares.perKm).map(([k, val]) => <Input key={k} label={humanize(k)} type="number" step="0.05" value={val} onChange={(e) => set('fares.perKm', { ...data.fares.perKm, [k]: +e.target.value })} />)}</div></div>
         <div className="card card-pad-lg"><h3>Cancellation slabs</h3><table className="table"><tbody>{data.cancellation.slabs.map((s, i) => <tr key={i}><td className="small">{s.label}</td><td style={{ width: 90 }}><input className="input" type="number" value={s.pct} onChange={(e) => { const n = [...data.cancellation.slabs]; n[i] = { ...s, pct: +e.target.value }; set('cancellation.slabs', n); }} aria-label={'Deduction % ' + s.label} /></td></tr>)}</tbody></table><p className="xs muted">{data.cancellation.source}</p></div>

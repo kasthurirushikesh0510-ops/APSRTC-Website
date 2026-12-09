@@ -30,7 +30,7 @@ export function SearchForm({ initial = {}, compact }) {
     <form className={compact ? '' : 'search-card'} onSubmit={submit} aria-label="Search buses">
       <div className="row between wrap">
         <Segmented value={trip} onChange={setTrip} options={[{ value: 'one', label: t('oneWay') }, { value: 'round', label: t('roundTrip') }]} />
-        {!compact && <span className="small muted"><I.LuBadgePercent size={15} style={{ verticalAlign: -3, color: 'var(--red)' }} /> Round trip: return-journey offer applied when both legs are booked together (demo rule)</span>}
+        {trip === 'round' && <span className="small muted"><I.LuBadgePercent size={15} style={{ verticalAlign: -3, color: 'var(--red)' }} /> Return-journey offer applies when both journeys are booked together</span>}
       </div>
       <div className={'search-grid' + (trip === 'one' ? ' oneway' : '')}>
         <PlaceInput label={t('from')} value={from} onChange={setFrom} error={err.from} />
