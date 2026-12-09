@@ -72,7 +72,8 @@ app.static(path.join(DATA, 'media'), { prefix: '/media/', maxAge: 86400 });
 app.static(path.join(ROOT, 'frontend', 'dist'), { prefix: '/', spaFallback: true, maxAge: 3600 });
 
 const PORT = +process.env.PORT || 4000;
-export const server = app.listen(PORT, () => {
-  log.info(`APSRTC 2.0 prototype running at http://localhost:${PORT}`);
+
+export const server = app.listen(PORT, '0.0.0.0', () => {
+  log.info(`APSRTC 2.0 prototype running on port ${PORT}`);
   log.info(`Mitra provider: ${mitra.providerName()}`);
 });
