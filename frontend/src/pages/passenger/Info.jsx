@@ -244,7 +244,18 @@ export function TourismPage() {
           <div className="chip-row">{tags.map((t) => <button key={t} className="chip" style={{ cursor: 'pointer', ...(t === tag ? { background: 'var(--navy)', color: '#fff' } : {}) }} onClick={() => setTag(t)}>{t}</button>)}</div></div>
         {!data ? <Spinner /> : <div className="grid g3">{list.map((d) => (
           <Link key={d.id} to={`/tourism/${d.id}`} className="card dest-card hover-lift">
-            <div className="dest-art"><Scene type={d.scene} /><div className="tagline">{d.tags.map((x) => <Badge key={x}>{x}</Badge>)}</div></div>
+      <div className="dest-art">
+  <img
+    src={`/media/tourism/${d.id}.jpg`}
+    alt={d.name}
+  />
+
+  <div className="tagline">
+    {d.tags.map((x) => (
+      <Badge key={x}>{x}</Badge>
+    ))}
+  </div>
+</div>
             <div className="card-pad"><h3 className="mb0">{d.name}</h3><div className="xs muted mb" style={{ marginBottom: 8 }}>{d.district} · best {d.bestTime}</div><p className="small muted mb0">{d.description}</p></div>
           </Link>
         ))}</div>}
@@ -263,7 +274,17 @@ export function TourismDetail({ id }) {
   return (
     <>
       <section style={{ position: 'relative', height: 340, overflow: 'hidden', background: 'var(--navy)' }}>
-        <Scene type={data.scene} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} />
+      <img
+  src={`/media/tourism/${data.id}.jpg`}
+  alt={data.name}
+  style={{
+    position: 'absolute',
+    inset: 0,
+    width: '100%',
+    height: '100%',
+    objectFit: 'cover'
+  }}
+/>
         <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(11,26,46,0) 30%, rgba(11,26,46,.85))' }} />
         <div className="container" style={{ position: 'relative', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', paddingBottom: 28 }}>
           <div className="small" style={{ color: '#DCE4EF' }}><Link to="/tourism" style={{ color: '#fff' }}>Tourism Explorer</Link> / {data.name}</div>
