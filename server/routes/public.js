@@ -6,6 +6,7 @@ import { simulatedBooked, seatLayout, farePerSeat, isReservable } from '../servi
 import { isAC, CITY_TYPES } from '../services/network.js';
 import { publicShipment } from '../services/cargo.js';
 import { GRIEVANCE_TYPES } from '../seed.js';
+import { mitraTTS } from '../services/mitra-tts.js';
 
 export function publicRoutes(app, ctx) {
   const { db, net, getSettings, engine, mitra, audit } = ctx;
@@ -193,6 +194,15 @@ export function publicRoutes(app, ctx) {
   });
 
   // ---------- Mitra ----------
+  app.post(
+  '/api/mitra/tts',
+  rateLimit({
+    name: 'mitra-tts',
+    windowMs: 60000,
+    max: 10
+  }),
+  mitraTTS
+);
   app.post('/api/mitra/chat', rateLimit({ name: 'mitra', windowMs: 60000, max: 30 }), async (req, res) => {
     const b = check(req.body, { message: R.str({ required: true, max: 500 }), lang: R.oneOf(['en', 'te', 'hi'], { default: 'en' }), history: R.arr({ default: [] }) });
     res.json(await mitra.chat(b));
