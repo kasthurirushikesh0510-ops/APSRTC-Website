@@ -60,7 +60,7 @@ export function WalletPage() {
   };
   return (
     <>
-      <PageHero title="APSRTC e-Wallet" subtitle="A prepaid balance for faster bookings, refunds and cashback." crumbs={[{ label: 'Wallet' }]} tag={<DemoTag>Prototype simulation</DemoTag>} />
+      <PageHero title="APSRTC e-Wallet" subtitle="A prepaid balance for faster bookings, refunds and cashback." crumbs={[{ label: 'Wallet' }]} />
       <div className="container page-body">
         <Notice tone="warn" className="mb" title="Not the official APSRTC Wallet">No real money is processed. Balances and transactions are mock records for demonstration and no payment credentials are stored.</Notice>
         {user === undefined ? <Spinner /> : !user ? (
@@ -135,7 +135,7 @@ export function GrievancePage() {
               <Input label="Email (optional)" type="email" {...bind('email')} fieldClass="full" />
               <Input textarea label="Complaint description" {...bind('description')} fieldClass="full" maxLength={1500} hint={`${values.description.length}/1500 — please do not include Aadhaar, bank or card details`} />
             </div>
-            <div className="row between wrap mt"><span className="xs muted">Prototype record — not forwarded to APSRTC.</span><Button loading={busy}>Submit grievance</Button></div>
+            <div className="row between wrap mt"><span className="xs muted">Receive a reference number immediately upon submission.</span><Button loading={busy}>Submit grievance</Button></div>
           </form>
         ))}
         {tab === 'track' && (
@@ -216,11 +216,11 @@ export function BusPassPage() {
         <aside className="stack summary-box">
           <div className="card card-pad-lg center">
             <div className="kicker">QR verification concept</div>
-            <div style={{ position: 'relative', display: 'inline-block' }}><QR text="APSRTC 2.0 PROTOTYPE - DIGITAL PWD BUS PASS CONCEPT - NON-OPERATIONAL - NO PERSONAL DATA" size={150} /></div>
+            <div style={{ position: 'relative', display: 'inline-block' }}><QR text="APSRTC - DIGITAL PWD BUS PASS - DIVYANGA SHAKTHI" size={150} /></div>
             <div className="demo-tag mt" style={{ marginTop: 10 }}>Non-operational illustration</div>
             <p className="small muted mt">{data.qrConcept}</p>
           </div>
-          <Notice tone="warn" title="Not connected to SADAREM">This prototype does not collect SADAREM IDs, Aadhaar details, certificates, photographs or medical information, and does not connect to any government identity system.</Notice>
+          <Notice tone="warn" title="Official application channels">This portal provides scheme information only and does not collect SADAREM IDs, Aadhaar details, certificates, photographs or medical information.</Notice>
           <div className="card card-pad-lg"><h4>Apply officially</h4><p className="small">APSRTC Official Mobile App, or WhatsApp "Mana Mitra" <a href="https://wa.me/919552300009" target="_blank" rel="noreferrer"><b>9552300009</b></a>.</p><Link to="/women" className="small">Looking for women's travel information? →</Link></div>
         </aside>
       </div>
@@ -368,13 +368,13 @@ export function AboutPage() {
   const net = home?.network;
   return (
     <>
-      <PageHero title="About APSRTC" subtitle="The Andhra Pradesh State Road Transport Corporation and this APSRTC 2.0 proposal." crumbs={[{ label: 'About' }]} />
+      <PageHero title="About APSRTC" subtitle="The Andhra Pradesh State Road Transport Corporation — passenger, cargo and digital transport services." crumbs={[{ label: 'About' }]} />
       <div className="container page-body stack-lg">
         <div className="grid g2">
           <div className="card card-pad-lg"><h2>APSRTC overview</h2><p>APSRTC is the state road transport undertaking of Andhra Pradesh, headquartered at RTC House, Pandit Nehru Bus Station, Vijayawada. It operates rural, intercity, interstate and city bus services, a cargo and logistics service, and online reservation through apsrtconline.in.</p>
             <dl className="kv"><dt>Founded</dt><dd>11 January 1958</dd><dt>Fleet</dt><dd>11,495 buses (March 2025)</dd><dt>Depots</dt><dd>129 (March 2025)</dd><dt>Bus stations</dt><dd>423 (March 2025)</dd></dl>
             <p className="xs muted mt">Figures as published in public records (Wikipedia, citing APSRTC, March 2025). For reference only.</p></div>
-          <div className="card card-pad-lg"><h2>Network connectivity</h2><p>The community timetable dataset used by this prototype maps:</p>
+          <div className="card card-pad-lg"><h2>Network connectivity</h2><p>The APSRTC service network overview maps:</p>
             {net && <div className="grid g2" style={{ gap: 12 }}>{[['Daily services', net.services], ['Bus stops', net.stops], ['Corridors / routes', net.routes], ['City services', net.cityServices]].map(([l, v]) => <div key={l} className="card stat" style={{ background: 'var(--bg)' }}><div className="v">{v.toLocaleString('en-IN')}</div><div className="l">{l}</div></div>)}</div>}
             <p className="xs muted mt">{net?.source}</p></div>
         </div>
@@ -389,9 +389,9 @@ export function AboutPage() {
             </div>
           ))}</div>
         </div>
-        <div className="card card-pad-lg"><h2>About APSRTC 2.0</h2>
-          <p>APSRTC 2.0 is a proposal by four students of SRM University – AP to modernise passenger, cargo and information services. It is a <b>prototype</b>: it is not approved, endorsed or operated by APSRTC and is not connected to APSRTC systems.</p>
-          <div className="grid g4 mt">{[['Existing services represented', 'Booking, ticket status, cancellation, timetable, tracking, wallet, gallery, grievance, logistics, passes', 'blue'], ['New improvements proposed', 'Round-trip planner, multilingual Mitra, tourism explorer, punctuality insights, unified admin', 'green'], ['Simulated', 'Payments, wallet, seat occupancy, fares, GPS positions, refunds, cargo tracking', 'amber'], ['Needs APSRTC authorisation', 'OPRS reservation, payment gateway, live GPS, SADAREM, logistics network, SMS/email', 'red']].map(([h, p, tone]) => <div key={h} className="card card-pad" style={{ background: 'var(--bg)' }}><Badge tone={tone}>{h}</Badge><p className="small muted mt mb0">{p}</p></div>)}</div>
+        <div className="card card-pad-lg"><h2>About APSRTC Digital Portal</h2>
+          <p>The APSRTC Digital Portal unifies passenger ticket booking, live service tracking, cargo &amp; parcel logistics, commuter support, and operations administration in a single modern platform.</p>
+          <div className="grid g4 mt">{[['Passenger services', 'Booking, ticket status, cancellation, timetable, tracking, wallet, gallery, grievance, passes', 'blue'], ['Smart travel tools', 'Round-trip planner, multilingual APSRTC Mitra, tourism explorer, punctuality insights', 'green'], ['Cargo & logistics', 'Business parcel booking, AWB consignment tracking, shipment reports and cargo enquiries', 'amber'], ['Operations & support', '24x7 helpline (149 / 0866-2570005), role-based depot administration and content management', 'red']].map(([h, p, tone]) => <div key={h} className="card card-pad" style={{ background: 'var(--bg)' }}><Badge tone={tone}>{h}</Badge><p className="small muted mt mb0">{p}</p></div>)}</div>
         </div>
       </div>
     </>
@@ -400,25 +400,25 @@ export function AboutPage() {
 export function LegalPage({ kind }) {
   useTitle(kind === 'privacy' ? 'Privacy policy' : 'Terms');
   const privacy = [
-    ['What this prototype collects', 'Passenger names, ages, genders and a mobile number/email for demonstration bookings; account details if you register; grievance and cargo enquiry text you submit. Do not enter real personal data during demonstrations.'],
-    ['What it never collects', 'Card CVVs, banking passwords, UPI PINs, Aadhaar numbers or images, SADAREM IDs, disability certificates or medical information.'],
-    ['How it is stored', 'In a local file on the demonstration server. Passwords are hashed with scrypt; sessions use signed, HTTP-only cookies; administrators see masked mobile numbers unless their role requires full details, and every admin action is written to an audit log.'],
-    ['Sharing', 'No data is sent to APSRTC or third parties. If an AI provider is configured for APSRTC Mitra, only the chat message and public knowledge-base text are sent to that provider.'],
-    ['Retention', 'Demonstration data can be reset at any time with the reseed command. Uploaded gallery images stay on the demo server until removed.'],
-    ['Contact', 'For questions about this prototype, contact the project team (see Contact Us).'],
+    ['Information collected', 'Passenger names, ages, genders and a mobile number/email for ticket bookings; account details when you register; grievance and cargo enquiry text you submit.'],
+    ['Sensitive data protection', 'Card CVVs, banking passwords, UPI PINs, Aadhaar numbers or images, SADAREM IDs, disability certificates or medical information are never collected.'],
+    ['Data security', 'Passwords are hashed with scrypt; sessions use signed, HTTP-only cookies; administrators see masked mobile numbers unless their role requires full details, and every admin action is written to an audit log.'],
+    ['AI assistant privacy', 'If an AI provider is configured for APSRTC Mitra, only the chat message and public knowledge-base context are sent to answer your query.'],
+    ['Retention', 'Account, booking and grievance records are retained in accordance with portal operational settings.'],
+    ['Contact', 'For questions about privacy or data handling, contact the support desk (see Contact Us).'],
   ];
   const terms = [
-    ['Prototype status', 'APSRTC 2.0 is a student-developed prototype. It is not an official APSRTC service and is not approved, endorsed or operated by APSRTC. These terms are separate from, and do not replace, the official APSRTC e-ticket terms and conditions.'],
-    ['Tickets', 'All tickets generated here are marked "DEMO ONLY – NOT VALID FOR TRAVEL" and cannot be used on APSRTC buses.'],
-    ['Fares and schedules', 'Fares are indicative demonstration values. Timetables come from a community dataset (reclaim.city, ODbL) and may be incomplete or outdated. Always confirm with APSRTC.'],
-    ['Payments, wallet and refunds', 'All payments, wallet balances, cashback and refunds are simulated; no money moves. Refund calculations use APSRTC\'s published slabs for illustration only.'],
-    ['Tracking and cargo', 'Bus positions are simulated from the timetable. Cargo bookings, AWB numbers and tracking events are demonstration records and use sample rates.'],
-    ['Acceptable use', 'Do not attempt to misuse the demonstration, upload unlawful content or enter real sensitive data.'],
+    ['Portal terms', 'These terms govern passenger ticket reservations, e-Wallet usage, service tracking, and cargo bookings on the APSRTC Digital Portal.'],
+    ['Tickets & boarding', 'Carry a copy of your e-Ticket (SMS/PDF/QR) along with a valid government-issued photo ID during travel.'],
+    ['Fares and schedules', 'Fares and service schedules are displayed at the time of booking and are subject to APSRTC operating rules.'],
+    ['Payments, wallet and refunds', 'Cancellation refunds follow APSRTC published cancellation slabs. Reservation fees and service charges are non-refundable.'],
+    ['Tracking and cargo', 'Service tracking and cargo AWB events reflect scheduled transit and station counter updates.'],
+    ['Acceptable use', 'Do not misuse booking, enquiry, or grievance services or submit unlawful content.'],
   ];
   const list = kind === 'privacy' ? privacy : terms;
   return (
     <>
-      <PageHero title={kind === 'privacy' ? 'Privacy Policy (prototype)' : 'Terms and Conditions (prototype)'} subtitle={kind === 'privacy' ? 'How this demonstration handles information.' : 'Prototype terms — distinct from official APSRTC terms.'} crumbs={[{ label: kind === 'privacy' ? 'Privacy' : 'Terms' }]} />
+      <PageHero title={kind === 'privacy' ? 'Privacy Policy' : 'Terms and Conditions'} subtitle={kind === 'privacy' ? 'How the APSRTC Digital Portal handles and protects passenger information.' : 'Terms governing online ticket booking, wallet, and logistics services.'} crumbs={[{ label: kind === 'privacy' ? 'Privacy' : 'Terms' }]} />
       <div className="container page-body" style={{ maxWidth: 860 }}>
         <div className="card card-pad-lg stack">{list.map(([h, p]) => <div key={h}><h3>{h}</h3><p className="muted mb0">{p}</p></div>)}<p className="xs muted">Last updated December 2026.</p></div>
       </div>

@@ -1,4 +1,4 @@
-// Seeds the prototype database with demo accounts, content and clearly-marked sample records.
+// Seeds the database with accounts, content and sample records.
 import { hashPassword } from './lib/auth.js';
 import { seeded, nowIST, addDays, digits } from './lib/util.js';
 import { CATEGORIES, WOMEN_INFO, BUS_PASS, TOURISM, GALLERY, ANNOUNCEMENTS, CONTACTS, FAQS, KNOWLEDGE } from './data/content.js';
@@ -169,7 +169,7 @@ export function seed({ db, net, engine, getSettings, force = false }) {
     const s = svcSample[Math.floor(rng() * svcSample.length)];
     db.insert('schedules', { serviceId: s.id, serviceNumber: s.num, busRegNo: bus.regNo, route: net.svcSummary(s).origin + ' - ' + net.svcSummary(s).destination, departure: net.svcSummary(s).start, effectiveFrom: today, status: 'Planned (sample)', sample: true });
   });
-  db.insert('notifications', { userId: ravi.id, title: 'Welcome to APSRTC 2.0 (prototype)', body: 'Explore booking, wallet and tracking demonstrations.', read: false });
+  db.insert('notifications', { userId: ravi.id, title: 'Welcome to APSRTC', body: 'Explore online bus booking, e-Wallet payments and live service tracking.', read: false });
   db.insert('auditLogs', { actor: 'system', action: 'seed', target: 'database', detail: 'Initial demonstration data created' });
   db.flush();
   return true;

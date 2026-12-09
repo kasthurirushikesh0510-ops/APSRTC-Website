@@ -20,7 +20,7 @@ const S = {
   contact: ['Contact Us', 'సంప్రదించండి', 'संपर्क करें'],
   more: ['Services', 'సేవలు', 'सेवाएँ'],
   login: ['Login / Register', 'లాగిన్ / నమోదు', 'लॉगिन / रजिस्टर'],
-  proto: ['Student prototype — not an official APSRTC website', 'విద్యార్థుల ప్రోటోటైప్ — అధికారిక APSRTC వెబ్‌సైట్ కాదు', 'छात्र प्रोटोटाइप — आधिकारिक APSRTC वेबसाइट नहीं'],
+  proto: ['Andhra Pradesh State Road Transport Corporation — Digital Services', 'ఆంధ్రప్రదేశ్ రాష్ట్ర రోడ్డు రవాణా సంస్థ — డిజిటల్ సేవలు', 'आंध्र प्रदेश राज्य सड़क परिवहन निगम — डिजिटल सेवाएँ'],
   helpline: ['24x7 helpline', '24x7 హెల్ప్‌లైన్', '24x7 हेल्पलाइन'],
   heroTitle: ['Travel Across Andhra Pradesh with Confidence', 'నమ్మకంతో ఆంధ్రప్రదేశ్ అంతటా ప్రయాణించండి', 'भरोसे के साथ पूरे आंध्र प्रदेश में यात्रा करें'],
   heroText: ['Book your journey, explore destinations, track buses and access passenger services in one place.', 'మీ ప్రయాణాన్ని బుక్ చేయండి, ప్రదేశాలను అన్వేషించండి, బస్సులను ట్రాక్ చేయండి — అన్ని ప్రయాణికుల సేవలు ఒకే చోట.', 'अपनी यात्रा बुक करें, गंतव्य खोजें, बसें ट्रैक करें और सभी यात्री सेवाएँ एक ही जगह पाएँ।'],

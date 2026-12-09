@@ -1,16 +1,19 @@
 // Original illustrations (no third-party artwork). Swap in authorised photographs via the admin gallery.
 import React from 'react';
 
-export const BrandMark = ({ size = 42 }) => (
-  <svg className="brand-mark" width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-    <rect width="64" height="64" rx="14" fill="#B71C2C" />
-    <circle cx="32" cy="32" r="17" fill="none" stroke="#fff" strokeWidth="5" />
-    <circle cx="32" cy="32" r="5" fill="#F2B705" />
-    <path d="M32 15v8M32 41v8M15 32h8M41 32h8" stroke="#fff" strokeWidth="4" strokeLinecap="round" />
-  </svg>
+export const BrandMark = ({ size = 44, onDark = false }) => (
+  <img
+    className={'brand-mark' + (onDark ? ' brand-mark-surface' : '')}
+    src="/apsrtc-logo.png"
+    alt="Andhra Pradesh State Road Transport Corporation (APSRTC)"
+    width={Math.round(size * (408 / 73))}
+    height={size}
+    style={{ maxHeight: size }}
+    decoding="async"
+  />
 );
 
-export function BusArt({ body = '#FFFFFF', stripe = '#B71C2C', roof = '#183153', glass = '#1F3B5F', label = 'APSRTC 2.0', className, style }) {
+export function BusArt({ body = '#FFFFFF', stripe = '#B71C2C', roof = '#183153', glass = '#1F3B5F', label = 'APSRTC', className, style }) {
   return (
     <svg viewBox="0 0 640 230" className={className} style={style} role="img" aria-label="Illustration of an intercity coach">
       <ellipse cx="320" cy="214" rx="300" ry="10" fill="rgba(0,0,0,.18)" />

@@ -1,4 +1,4 @@
-// APSRTC 2.0 - production data model (PostgreSQL via Prisma ORM).
+// APSRTC - production data model (PostgreSQL via Prisma ORM).
 // The demonstration build stores the same entities in an embedded JSON store
 // (server/lib/db.js) so it runs with zero installation; this schema is the
 // migration target for a production deployment (`npx prisma migrate dev`).

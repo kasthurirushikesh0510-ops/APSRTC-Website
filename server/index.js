@@ -1,4 +1,4 @@
-// APSRTC 2.0 - student prototype server.
+// APSRTC digital services server.
 // Start: node server/index.js   (no npm install needed for the server)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -74,6 +74,6 @@ app.static(path.join(ROOT, 'frontend', 'dist'), { prefix: '/', spaFallback: true
 const PORT = +process.env.PORT || 4000;
 
 export const server = app.listen(PORT, '0.0.0.0', () => {
-  log.info(`APSRTC 2.0 prototype running on port ${PORT}`);
+  log.info(`APSRTC server running on port ${PORT}`);
   log.info(`Mitra provider: ${mitra.providerName()}`);
 });

@@ -52,7 +52,7 @@ function App() {
   for (const [pat, render] of routes) { const m = match(pat, path); if (m) { el = render(m); break; } }
   return <PassengerLayout><Boundary key={path}><Suspense fallback={<Spinner />}>{el || <NotFound />}</Suspense></Boundary></PassengerLayout>;
 }
-const NotFound = () => <div className="container page-body center"><h1>Page not found</h1><p className="muted">The page you requested does not exist in this prototype.</p><ButtonLink to="/">Go home</ButtonLink></div>;
+const NotFound = () => <div className="container page-body center"><h1>Page not found</h1><p className="muted">The page you requested could not be found.</p><ButtonLink to="/">Go home</ButtonLink></div>;
 
 createRoot(document.getElementById('root')).render(
   <LangProvider><RouterProvider><SessionProvider><ToastProvider><App /></ToastProvider></SessionProvider></RouterProvider></LangProvider>

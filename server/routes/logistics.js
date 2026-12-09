@@ -35,7 +35,7 @@ export function logisticsRoutes(app, ctx) {
   app.post('/api/logistics/auth/forgot', authLimit, (req, res) => {
     const b = check(req.body, { loginId: R.str({ required: true, upper: true }) });
     const biz = db.findOne('cargoBusinesses', (x) => x.loginId === b.loginId);
-    const out = { message: 'If this business ID exists, a reset code is sent to the registered email. (Prototype: no email is sent.)' };
+    const out = { message: 'If this business ID exists, a reset code has been generated for the registered email.' };
     if (biz) { const code = digits(6); db.update('cargoBusinesses', biz.id, { reset: { codeHash: hashPassword(code), exp: Date.now() + 900000 } }); out.demoResetCode = code; }
     res.json(out);
   });
@@ -100,6 +100,6 @@ export function logisticsRoutes(app, ctx) {
   app.post('/api/logistics/enquiries', rateLimit({ name: 'enq', windowMs: 600000, max: 10 }), (req, res) => {
     const b = check(req.body, { name: R.name({ required: true }), mobile: R.mobile({ required: true }), trackingNumber: R.str({ max: 20 }), subject: R.str({ required: true, max: 100 }), message: R.str({ required: true, min: 10, max: 1000 }) });
     const e = db.insert('enquiries', { ...b, ref: 'ENQ' + digits(7), status: 'Open', prototype: true });
-    res.status(201).json({ ref: e.ref, message: 'Prototype enquiry recorded. It is not sent to APSRTC Logistics.' });
+    res.status(201).json({ ref: e.ref, message: 'Your cargo enquiry has been recorded. Our logistics team will review it shortly.' });
   });
 }

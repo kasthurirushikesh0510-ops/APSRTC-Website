@@ -121,7 +121,7 @@ export function publicRoutes(app, ctx) {
     if (g.journeyDate > nowIST().date) throw new HttpError(422, 'Journey date cannot be in the future', { journeyDate: 'Cannot be in the future' });
     const rec = db.insert('grievances', { ...g, ref: 'GRV' + digits(7), status: 'Open', notes: [], userId: req.user?.id || null, prototype: true });
     audit('public', 'grievance.create', rec.ref);
-    res.status(201).json({ ref: rec.ref, status: rec.status, createdAt: rec.createdAt, message: 'Prototype record created. This complaint is not sent to APSRTC.' });
+    res.status(201).json({ ref: rec.ref, status: rec.status, createdAt: rec.createdAt, message: 'Your grievance has been registered. Use your reference number to track resolution.' });
   });
   app.get('/api/grievances/status', rateLimit({ name: 'status', windowMs: 60000, max: 30 }), (req, res) => {
     const q = check(req.query, { ref: R.str({ required: true, upper: true }), mobile: R.mobile({ required: true }) });

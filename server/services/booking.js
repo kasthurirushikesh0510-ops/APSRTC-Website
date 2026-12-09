@@ -69,7 +69,7 @@ export function makeBookingEngine({ db, net, settings: getSettings, audit, notif
     if (!passengers?.length || passengers.length > settings.maxSeatsPerBooking) throw new HttpError(422, `Between 1 and ${settings.maxSeatsPerBooking} passengers allowed`);
     const built = legs.map((L, k) => {
       const info = legInfo(L);
-      if (!info.reservable) throw new HttpError(422, `${info.typeLabel} services are not reservable online in this prototype`);
+      if (!info.reservable) throw new HttpError(422, `${info.typeLabel} services are not available for advance online reservation`);
       if (!allowPast) validateDate(L.date, info.depMin);
       const seats = (L.seats || []).map(Number);
       if (seats.length !== passengers.length) throw new HttpError(422, `Select ${passengers.length} seat(s) for the ${k ? 'return' : 'onward'} journey`);

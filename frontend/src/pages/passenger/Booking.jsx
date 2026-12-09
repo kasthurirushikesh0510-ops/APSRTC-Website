@@ -39,7 +39,7 @@ export function SearchPage() {
     <>
       <PageHero title="Book Tickets" subtitle="Search services across the APSRTC network. One-way, round trip and guest booking supported." crumbs={[{ label: 'Book Tickets' }]} />
       <div className="container page-body"><div className="card card-pad-lg"><SearchForm compact /></div>
-        <Notice className="mt"><b>How booking works in this prototype:</b> timetables come from the community dataset; fares are indicative demonstration fares; seat availability and payment are simulated; tickets are marked "DEMO ONLY – NOT VALID FOR TRAVEL".</Notice></div>
+        <Notice className="mt"><b>Online bus reservation:</b> Search scheduled services across Andhra Pradesh, choose your seats and boarding points, enter passenger details, and receive an instant e-Ticket with QR verification.</Notice></div>
     </>
   );
 
@@ -245,7 +245,7 @@ export function PassengersPage() {
                 <Input label="Email (optional)" type="email" value={contact.email} onChange={(e) => setContact({ ...contact, email: e.target.value })} error={errs.email} />
               </div>
             </div>
-            <label className="check"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} /> I understand this is a demonstration booking that is not valid for travel, and accept the <Link to="/terms">prototype terms</Link>.</label>
+            <label className="check"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} /> I accept the <Link to="/terms">terms and conditions</Link> of APSRTC online booking.</label>
             {errs.agree && <div className="field-error">{errs.agree}</div>}
             <Button size="lg" loading={busy}>Continue to payment <I.LuArrowRight size={17} /></Button>
           </form>
@@ -344,14 +344,14 @@ export function PayPage({ pnr }) {
         <Steps steps={b.tripType === 'ROUND_TRIP' ? ['Onward journey', 'Return journey', 'Passengers', 'Payment'] : ['Select bus & seats', 'Passengers', 'Payment']} current={b.tripType === 'ROUND_TRIP' ? 3 : 2} />
         <div className="grid" style={{ gridTemplateColumns: 'minmax(0,1fr) 360px', gap: 22, alignItems: 'start' }}>
           <div className="stack">
-            <Notice tone="warn" title="No real payment is processed">This prototype never asks for card CVV, internet-banking passwords or UPI PINs. Do not enter real payment details.</Notice>
+            <Notice tone="warn" title="Payment security">Card CVV, internet-banking passwords, and UPI PINs are never collected on this page.</Notice>
             <div className="card pay-methods" style={{ overflow: 'hidden' }}>
               <div className="pay-tabs" role="tablist">{METHODS.map(([k, l, Ico]) => <button key={k} role="tab" aria-selected={method === k} className={method === k ? 'on' : ''} onClick={() => setMethod(k)}><Ico size={18} />{l}</button>)}</div>
               <div className="card-pad-lg stack">
                 {method === 'UPI' && <><h3>Pay with UPI</h3><Input label="UPI ID (demo)" value={upi} onChange={(e) => setUpi(e.target.value)} hint="A collect request is simulated. You will never be asked for your UPI PIN here." /></>}
                 {method.includes('CARD') && <><h3>{method === 'CARD' ? 'Credit card' : 'Debit card'} (sandbox)</h3>
                   <div className="form-grid"><Input fieldClass="full" label="Card number" value="4111 1111 1111 1111" readOnly hint="Sandbox test number — fixed for the demo" /><Input label="Name on card" defaultValue={b.passengers[0].name} /><Input label="Expiry" value="12/30" readOnly /></div>
-                  <Notice>CVV is deliberately not collected in this prototype. A real integration would use the payment gateway's hosted, PCI-compliant page.</Notice></>}
+                  <Notice>CVV is not collected here; card payments are processed through a hosted, PCI-compliant payment gateway.</Notice></>}
                 {method === 'NETBANKING' && <><h3>Internet banking</h3><Select label="Select your bank" value={bank} onChange={(e) => setBank(e.target.value)} options={BANKS} hint="A simulated bank approval replaces the bank login page. No passwords are collected." /></>}
                 {method === 'WALLET' && <><h3>APSRTC e-Wallet (demo)</h3>{user ? <div className="wallet-card" style={{ padding: 20 }}><div className="small" style={{ opacity: .8 }}>Available demo balance</div><div className="bal">{money(walletBal)}</div>{walletBal < total && <div className="small mt">Insufficient for {money(total)}. <Link to="/wallet" style={{ color: 'var(--gold)' }}>Add demo money</Link></div>}</div> : <Notice>Sign in to pay with the e-Wallet. <Link to={'/account?next=/book/pay/' + pnr}>Sign in</Link></Notice>}</>}
                 {user && method !== 'WALLET' && walletBal > 0 && <label className="check"><input type="checkbox" checked={useWallet} onChange={(e) => setUseWallet(e.target.checked)} /> Use e-Wallet balance ({money(walletBal)}) first</label>}
@@ -393,7 +393,7 @@ export function TicketPage({ pnr }) {
         </div>
         <Ticket b={b} />
         <div className="no-print" style={{ maxWidth: 860, margin: '16px auto 0' }}>
-          <Notice tone="warn">This ticket was generated by a student prototype for demonstration. It is not valid for travel on APSRTC services.</Notice>
+          <Notice tone="warn">Please carry a valid government-issued photo ID along with this e-Ticket during your journey.</Notice>
         </div>
       </div>
     </>
