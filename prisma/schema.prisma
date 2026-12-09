@@ -1,0 +1,362 @@
+// APSRTC 2.0 - production data model (PostgreSQL via Prisma ORM).
+// The demonstration build stores the same entities in an embedded JSON store
+// (server/lib/db.js) so it runs with zero installation; this schema is the
+// migration target for a production deployment (`npx prisma migrate dev`).
+
+generator client { provider = "prisma-client-js" }
+datasource db { provider = "postgresql"  url = env("DATABASE_URL") }
+
+enum StaffRole { super_admin operations support logistics content }
+enum BookingStatus { PENDING_PAYMENT CONFIRMED PARTIALLY_CANCELLED CANCELLED WAITLIST PAYMENT_FAILED EXPIRED }
+enum PaymentMethod { UPI CARD DEBIT_CARD NETBANKING WALLET }
+enum CargoStatus { BOOKED RECEIVED_AT_ORIGIN DISPATCHED IN_TRANSIT ARRIVED_AT_DESTINATION OUT_FOR_DELIVERY DELIVERED CANCELLED }
+
+model User {
+  id            String   @id @default(cuid())
+  name          String
+  email         String   @unique
+  mobile        String
+  passwordHash  String
+  active        Boolean  @default(true)
+  language      String   @default("en")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  bookings      Booking[]
+  wallet        Wallet?
+  notifications Notification[]
+  @@index([mobile])
+}
+
+model Staff {
+  id           String    @id @default(cuid())
+  name         String
+  email        String    @unique
+  role         StaffRole
+  passwordHash String
+  active       Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+}
+
+model BusCategory {
+  id          String  @id
+  name        String  @unique
+  ac          Boolean
+  layout      String
+  tier        String
+  description String
+  buses       Bus[]
+}
+
+model Bus {
+  id         String      @id @default(cuid())
+  regNo      String      @unique
+  categoryId String
+  category   BusCategory @relation(fields: [categoryId], references: [id])
+  depot      String
+  seats      Int
+  year       Int?
+  fuel       String
+  status     String
+  schedules  Schedule[]
+  @@index([depot])
+}
+
+model BusStop {
+  id    String  @id            // APSRTC place id (dataset stop_id)
+  name  String
+  lat   Float
+  lon   Float
+  tripStops TripStop[]
+  @@index([name])
+}
+
+model Route {
+  id        String @id          // corridor id
+  code      String
+  name      String
+  desc      String
+  trips     Trip[]
+}
+
+model Trip {                     // a daily service (GTFS trip)
+  id          String   @id
+  number      String               // service number
+  type        String
+  depot       String
+  routeId     String
+  route       Route    @relation(fields: [routeId], references: [id])
+  shapeId     String?
+  stops       TripStop[]
+  schedules   Schedule[]
+  @@index([number])
+}
+
+model TripStop {
+  tripId          String
+  seq             Int
+  stopId          String
+  minutes         Int               // minutes after midnight (may exceed 1440)
+  typicalDelayMin Int?
+  trip            Trip    @relation(fields: [tripId], references: [id])
+  stop            BusStop @relation(fields: [stopId], references: [id])
+  @@id([tripId, seq])
+  @@index([stopId])
+}
+
+model Schedule {                  // bus assignment to a service
+  id            String   @id @default(cuid())
+  tripId        String
+  trip          Trip     @relation(fields: [tripId], references: [id])
+  busId         String
+  bus           Bus      @relation(fields: [busId], references: [id])
+  effectiveFrom DateTime
+  status        String
+}
+
+model Booking {
+  id          String        @id @default(cuid())
+  pnr         String        @unique
+  status      BookingStatus
+  tripType    String
+  userId      String?
+  user        User?         @relation(fields: [userId], references: [id])
+  mobile      String
+  email       String?
+  fareTotal   Int
+  fareJson    Json
+  holdUntil   DateTime
+  createdAt   DateTime      @default(now())
+  legs        BookingLeg[]
+  passengers  BookingPassenger[]
+  payments    PaymentTransaction[]
+  ticket      DemoTicket?
+  cancellations Cancellation[]
+  @@index([mobile])
+  @@index([createdAt])
+}
+
+model BookingLeg {
+  id              String  @id @default(cuid())
+  bookingId       String
+  booking         Booking @relation(fields: [bookingId], references: [id])
+  role            String
+  tripId          String
+  journeyDate     DateTime @db.Date
+  fromSeq         Int
+  toSeq           Int
+  baseFarePerSeat Int
+  discountPerSeat Int     @default(0)
+  @@index([tripId, journeyDate])
+}
+
+model BookingPassenger {
+  id        String  @id @default(cuid())
+  bookingId String
+  booking   Booking @relation(fields: [bookingId], references: [id])
+  name      String
+  age       Int
+  gender    String
+  status    String
+  seats     Seat[]
+}
+
+model Seat {
+  id          String           @id @default(cuid())
+  passengerId String
+  passenger   BookingPassenger @relation(fields: [passengerId], references: [id])
+  legRole     String
+  tripId      String
+  journeyDate DateTime         @db.Date
+  seatNo      Int
+  @@unique([tripId, journeyDate, seatNo])   // prevents double booking
+}
+
+model PaymentTransaction {
+  id         String        @id
+  bookingId  String
+  booking    Booking       @relation(fields: [bookingId], references: [id])
+  amount     Int
+  method     PaymentMethod
+  status     String
+  walletPart Int           @default(0)
+  instrument String?       // masked descriptor only - never card numbers, CVV or PINs
+  createdAt  DateTime      @default(now())
+}
+
+model DemoTicket {
+  id        String   @id @default(cuid())
+  bookingId String   @unique
+  booking   Booking  @relation(fields: [bookingId], references: [id])
+  number    String   @unique
+  issuedAt  DateTime @default(now())
+}
+
+model Wallet {
+  id           String @id @default(cuid())
+  userId       String @unique
+  user         User   @relation(fields: [userId], references: [id])
+  balance      Decimal @db.Decimal(10, 2)
+  transactions WalletTransaction[]
+}
+
+model WalletTransaction {
+  id           String   @id @default(cuid())
+  walletId     String
+  wallet       Wallet   @relation(fields: [walletId], references: [id])
+  type         String
+  amount       Decimal  @db.Decimal(10, 2)
+  balanceAfter Decimal  @db.Decimal(10, 2)
+  description  String
+  ref          String?
+  createdAt    DateTime @default(now())
+}
+
+model Cancellation {
+  id           String   @id @default(cuid())
+  bookingId    String
+  booking      Booking  @relation(fields: [bookingId], references: [id])
+  passengerIds String[]
+  refundAmount Int
+  deduction    Int
+  partial      Boolean
+  createdAt    DateTime @default(now())
+  refund       Refund?
+}
+
+model Refund {
+  id             String       @id
+  cancellationId String       @unique
+  cancellation   Cancellation @relation(fields: [cancellationId], references: [id])
+  amount         Int
+  method         String
+  status         String
+  processedAt    DateTime?
+}
+
+model Grievance {
+  id            String   @id @default(cuid())
+  ref           String   @unique
+  journeyDate   DateTime @db.Date
+  name          String
+  mobile        String
+  vehicleNumber String?
+  fromPlace     String
+  toPlace       String
+  serviceNumber String?
+  type          String
+  description   String
+  status        String
+  notes         Json     @default("[]")
+  history       Json     @default("[]")
+  createdAt     DateTime @default(now())
+  @@index([status, type])
+}
+
+model CargoBusiness {
+  id           String @id @default(cuid())
+  loginId      String @unique
+  name         String
+  contactName  String?
+  mobile       String?
+  email        String?
+  city         String?
+  passwordHash String
+  active       Boolean @default(true)
+  shipments    CargoShipment[]
+}
+
+model CargoShipment {
+  id            String        @id @default(cuid())
+  awb           String        @unique
+  businessId    String
+  business      CargoBusiness @relation(fields: [businessId], references: [id])
+  origin        String
+  destination   String
+  sender        Json
+  receiver      Json
+  status        CargoStatus
+  quote         Json
+  declaredValue Int           @default(0)
+  createdAt     DateTime      @default(now())
+  packages      CargoPackage[]
+  events        AWBTrackingEvent[]
+  @@index([businessId, status])
+}
+
+model CargoPackage {
+  id         String        @id @default(cuid())
+  shipmentId String
+  shipment   CargoShipment @relation(fields: [shipmentId], references: [id])
+  category   String
+  quantity   Int
+  weightKg   Float
+  lengthCm   Float?
+  widthCm    Float?
+  heightCm   Float?
+}
+
+model AWBTrackingEvent {
+  id         String        @id @default(cuid())
+  shipmentId String
+  shipment   CargoShipment @relation(fields: [shipmentId], references: [id])
+  status     CargoStatus
+  location   String
+  note       String?
+  at         DateTime      @default(now())
+}
+
+model TourismDestination {
+  id          String   @id
+  name        String
+  district    String
+  description String
+  attractions String[]
+  bestTime    String
+  lat         Float
+  lon         Float
+  stopNames   String[]
+  hubs        String[]
+  active      Boolean  @default(true)
+}
+
+model GalleryImage {
+  id       String  @id @default(cuid())
+  title    String
+  category String
+  src      String?
+  credit   String?
+  active   Boolean @default(true)
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  title     String
+  body      String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model AIKnowledgeEntry {
+  id       String   @id @default(cuid())
+  topic    String   @unique
+  keywords String[]
+  en       String
+  te       String?
+  hi       String?
+  link     String?
+  active   Boolean  @default(true)
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actor     String
+  action    String
+  target    String?
+  detail    String?
+  ip        String?
+  createdAt DateTime @default(now())
+  @@index([createdAt])
+}

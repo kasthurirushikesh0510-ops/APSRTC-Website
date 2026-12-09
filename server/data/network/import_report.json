@@ -1,0 +1,23 @@
+{
+ "source": "reclaim.city APSRTC GTFS (ODbL 1.0), derived from the public APSRTC Live Track app",
+ "warnings": [],
+ "feed_version": "202611111411",
+ "stops": 11132,
+ "stops_outside_ap_bbox": 2,
+ "services": 54350,
+ "services_skipped_missing_stop": 0,
+ "services_duplicate": 0,
+ "services_without_trip_meta": 0,
+ "services_skipped_no_terminal_time": 76,
+ "stop_times_interpolated": 322,
+ "places": 8495,
+ "shapes": 11609,
+ "files_bytes": {
+  "stops.json": 507412,
+  "services.json": 11069460,
+  "routes.json": 611517,
+  "places.json": 318290,
+  "shapes.json": 7147473,
+  "stats.json": 217691
+ }
+}

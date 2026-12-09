@@ -1,0 +1,145 @@
+// End-to-end API tests: node --test tests/
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+const PORT = 4100 + Math.floor(Math.random() * 500);
+const BASE = `http://localhost:${PORT}`;
+const DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'apsrtc2-test-'));
+let srv;
+const jar = () => { const c = {}; return {
+  async req(p, { method = 'GET', body } = {}) {
+    const headers = { cookie: Object.entries(c).map(([k, v]) => `${k}=${v}`).join('; ') };
+    if (body) headers['content-type'] = 'application/json';
+    if (method !== 'GET') headers['x-csrf-token'] = decodeURIComponent(c.csrf_token || '');
+    const r = await fetch(BASE + p, { method, headers, body: body ? JSON.stringify(body) : undefined });
+    for (const sc of r.headers.getSetCookie()) { const [kv] = sc.split(';'); const i = kv.indexOf('='); c[kv.slice(0, i)] = kv.slice(i + 1); }
+    const ct = r.headers.get('content-type') || '';
+    return { status: r.status, body: ct.includes('json') ? await r.json() : await r.text() };
+  } }; };
+const day = (n) => new Date(Date.now() + 330 * 60000 + n * 86400000).toISOString().slice(0, 10);
+
+before(async () => {
+  srv = spawn(process.execPath, ['server/index.js'], { env: { ...process.env, PORT, DATA_DIR: DATA, MITRA_PROVIDER: 'none' }, stdio: 'pipe' });
+  for (let i = 0; i < 100; i++) { try { if ((await fetch(BASE + '/api/health')).ok) return; } catch {} await new Promise((r) => setTimeout(r, 200)); }
+  throw new Error('server did not start');
+});
+after(() => { srv?.kill(); fs.rmSync(DATA, { recursive: true, force: true }); });
+
+test('health and network dataset loaded', async () => {
+  const r = await jar().req('/api/health');
+  assert.equal(r.status, 200);
+  assert.ok(r.body.network.services > 50000);
+});
+
+test('CSRF protection rejects writes without token', async () => {
+  const r = await fetch(BASE + '/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+  assert.equal(r.status, 403);
+});
+
+test('search returns dataset services with demo fares', async () => {
+  const r = await jar().req(`/api/search?from=Vijayawada&to=Tirupati&date=${day(5)}`);
+  assert.equal(r.status, 200);
+  assert.ok(r.body.total > 10);
+  const res = r.body.results.find((x) => x.reservable);
+  assert.ok(res.fare > 0 && res.seatsAvailable > 0);
+});
+
+test('guest one-way booking: hold, pay, ticket, status, partial cancel', async () => {
+  const j = jar(); await j.req('/api/health');
+  const s = await j.req(`/api/search?from=Vijayawada&to=Tirupati&date=${day(6)}`);
+  const svc = s.body.results.find((x) => x.reservable && x.seatsAvailable > 5);
+  const m = await j.req(`/api/seatmap?serviceId=${encodeURIComponent(svc.serviceId)}&date=${day(6)}&fromSeq=${svc.board.seq}&toSeq=${svc.alight.seq}`);
+  const booked = new Set(m.body.seats.booked); const free = []; for (let n = 1; free.length < 2; n++) if (!booked.has(n)) free.push(n);
+  const legs = [{ serviceId: svc.serviceId, date: day(6), fromSeq: svc.board.seq, toSeq: svc.alight.seq, seats: free }];
+  const bad = await j.req('/api/bookings', { method: 'POST', body: { legs, passengers: [{ name: 'A', age: 20, gender: 'F' }], contact: { mobile: '9123456780' } } });
+  assert.equal(bad.status, 422);
+  const b = await j.req('/api/bookings', { method: 'POST', body: { legs, passengers: [{ name: 'Test One', age: 30, gender: 'F' }, { name: 'Test Two', age: 31, gender: 'M' }], contact: { mobile: '9123456780' } } });
+  assert.equal(b.status, 201); assert.equal(b.body.status, 'PENDING_PAYMENT');
+  const dup = await j.req('/api/bookings', { method: 'POST', body: { legs, passengers: [{ name: 'X Y', age: 30, gender: 'F' }, { name: 'Z W', age: 31, gender: 'M' }], contact: { mobile: '9123456781' } } });
+  assert.equal(dup.status, 409, 'held seats cannot be double booked');
+  const p = await j.req(`/api/bookings/${b.body.pnr}/pay`, { method: 'POST', body: { key: b.body.accessKey, method: 'UPI', instrument: 'demo@upi' } });
+  assert.equal(p.body.ok, true); assert.equal(p.body.booking.status, 'CONFIRMED');
+  const st = await j.req(`/api/status/ticket?pnr=${b.body.pnr}&mobile=9123456780`);
+  assert.equal(st.body.status, 'CONFIRMED');
+  const wrong = await j.req(`/api/status/ticket?pnr=${b.body.pnr}&mobile=9000000000`);
+  assert.equal(wrong.status, 404);
+  const pv = await j.req('/api/cancel/preview', { method: 'POST', body: { pnr: b.body.pnr, mobile: '9123456780', passengerIds: ['P2'] } });
+  assert.equal(pv.status, 200); assert.ok(pv.body.partial);
+  const c = await j.req('/api/cancel/confirm', { method: 'POST', body: { pnr: b.body.pnr, mobile: '9123456780', passengerIds: ['P2'] } });
+  assert.equal(c.body.booking.status, 'PARTIALLY_CANCELLED');
+  assert.equal(c.body.refund.status, 'INITIATED');
+});
+
+test('round trip applies return discount; wallet payment with cashback', async () => {
+  const j = jar(); await j.req('/api/health');
+  const login = await j.req('/api/auth/login', { method: 'POST', body: { email: 'ravi@apsrtc2.demo', password: 'Demo@1234' } });
+  assert.equal(login.status, 200);
+  const pick = async (f, t, d) => { const s = await j.req(`/api/search?from=${f}&to=${t}&date=${d}`); const x = s.body.results.find((r) => r.reservable && r.seatsAvailable > 3); const m = await j.req(`/api/seatmap?serviceId=${encodeURIComponent(x.serviceId)}&date=${d}&fromSeq=${x.board.seq}&toSeq=${x.alight.seq}`); const bk = new Set(m.body.seats.booked); let n = 1; while (bk.has(n)) n++; return { serviceId: x.serviceId, date: d, fromSeq: x.board.seq, toSeq: x.alight.seq, seats: [n] }; };
+  const legs = [await pick('Visakhapatnam', 'Vijayawada', day(8)), await pick('Vijayawada', 'Visakhapatnam', day(11))];
+  const q = await j.req('/api/bookings/quote', { method: 'POST', body: { legs } });
+  assert.ok(q.body.quote.discountApplied);
+  const w0 = (await j.req('/api/wallet')).body.balance;
+  const b = await j.req('/api/bookings', { method: 'POST', body: { legs, passengers: [{ name: 'Ravi Kumar', age: 34, gender: 'M' }], contact: { mobile: '9876543210' } } });
+  const p = await j.req(`/api/bookings/${b.body.pnr}/pay`, { method: 'POST', body: { method: 'WALLET' } });
+  assert.equal(p.body.ok, true);
+  assert.ok(p.body.cashback > 0);
+  const w1 = (await j.req('/api/wallet')).body.balance;
+  assert.equal(w1, +(w0 - b.body.fare.total + p.body.cashback).toFixed(2));
+});
+
+test('simulated failed payment is reported by transaction status', async () => {
+  const s = await (await fetch(BASE + '/api/demo/showcase')).json();
+  const r = await jar().req(`/api/status/ticket?pnr=${s.failed}&mobile=${s.mobile}`);
+  assert.equal(r.body.status, 'PAYMENT_FAILED');
+});
+
+test('grievance submit and status', async () => {
+  const j = jar(); await j.req('/api/health');
+  const g = await j.req('/api/grievances', { method: 'POST', body: { journeyDate: day(-1), name: 'Test User', mobile: '9123456789', from: 'Guntur', to: 'Vijayawada', type: 'Staff behaviour', description: 'Conductor was helpful and polite throughout.' } });
+  assert.equal(g.status, 201);
+  const st = await j.req(`/api/grievances/status?ref=${g.body.ref}&mobile=9123456789`);
+  assert.equal(st.body.status, 'Open');
+});
+
+test('logistics: business login, book, public AWB tracking hides personal data', async () => {
+  const j = jar(); await j.req('/api/health');
+  assert.equal((await j.req('/api/logistics/bookings', { method: 'POST', body: {} })).status, 401);
+  await j.req('/api/logistics/auth/login', { method: 'POST', body: { loginId: 'BIZDEMO01', password: 'Biz@2026' } });
+  const party = { name: 'Sender Name', mobile: '9123456789', address: 'Bus station road' };
+  const b = await j.req('/api/logistics/bookings', { method: 'POST', body: { origin: 'Vijayawada', destination: 'Visakhapatnam', sender: party, receiver: { ...party, name: 'Receiver Name' }, packages: [{ category: 'Textiles & garments', quantity: 2, weightKg: 4, length: 40, width: 30, height: 20 }] } });
+  assert.equal(b.status, 201); assert.match(b.body.awb, /^9\d{11}$/);
+  const t = await jar().req('/api/logistics/track/' + b.body.awb);
+  assert.equal(t.body.status, 'BOOKED');
+  assert.ok(!JSON.stringify(t.body).includes('9123456789'));
+});
+
+test('Mitra answers route questions in Telugu and FAQ in Hindi', async () => {
+  const j = jar(); await j.req('/api/health');
+  const te = await j.req('/api/mitra/chat', { method: 'POST', body: { message: 'విజయవాడ నుండి తిరుపతి బస్సులు', lang: 'te' } });
+  assert.equal(te.body.source, 'data'); assert.match(te.body.reply, /సర్వీసులు/);
+  const hi = await j.req('/api/mitra/chat', { method: 'POST', body: { message: 'बस पास कैसे मिलेगा', lang: 'hi' } });
+  assert.equal(hi.body.topic, 'buspass');
+});
+
+test('admin RBAC: logistics officer cannot read bookings; support sees masked data rules', async () => {
+  const j = jar(); await j.req('/api/health');
+  assert.equal((await j.req('/api/admin/dashboard')).status, 401);
+  await j.req('/api/admin/auth/login', { method: 'POST', body: { email: 'logistics@apsrtc2.demo', password: 'Cargo@2026' } });
+  assert.equal((await j.req('/api/admin/r/bookings')).status, 403);
+  assert.equal((await j.req('/api/admin/r/shipments')).status, 200);
+  const o = jar(); await o.req('/api/health');
+  await o.req('/api/admin/auth/login', { method: 'POST', body: { email: 'ops@apsrtc2.demo', password: 'Ops@2026' } });
+  const bk = await o.req('/api/admin/r/bookings?pageSize=1');
+  assert.match(bk.body.items[0].mobile, /X/, 'operations role sees masked mobile numbers');
+  assert.equal((await o.req('/api/admin/settings')).status, 403);
+  const a = jar(); await a.req('/api/health');
+  await a.req('/api/admin/auth/login', { method: 'POST', body: { email: 'admin@apsrtc2.demo', password: 'Admin@2026' } });
+  const r = await a.req('/api/admin/reports/bookings?format=csv');
+  assert.match(r.body, /^pnr,/);
+  const audit = await a.req('/api/admin/r/audit?pageSize=50');
+  assert.ok(audit.body.items.some((x) => x.action === 'report.bookings'));
+});

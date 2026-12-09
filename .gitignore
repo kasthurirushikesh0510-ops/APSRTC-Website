@@ -1,0 +1,6 @@
+node_modules/
+frontend/dist/
+server/data/runtime/
+.env
+*.log
+.DS_Store

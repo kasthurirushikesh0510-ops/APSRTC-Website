@@ -1,0 +1,22 @@
+{
+  "name": "apsrtc-2-prototype",
+  "version": "1.0.0",
+  "private": true,
+  "description": "APSRTC 2.0 - student-developed prototype: passenger services, cargo & logistics and administration (not an official APSRTC system)",
+  "type": "module",
+  "scripts": {
+    "start": "node server/index.js",
+    "reseed": "node server/index.js --reseed --seed-only",
+    "build": "node tools/build-frontend.mjs",
+    "dev": "node tools/build-frontend.mjs --watch",
+    "test": "node --test tests/api.test.mjs",
+    "import-data": "python3 tools/build_network.py ../apsrtc-main server/data/network"
+  },
+  "engines": { "node": ">=18.17" },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-icons": "^5.4.0"
+  }
+}
