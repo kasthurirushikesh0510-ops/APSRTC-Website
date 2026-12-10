@@ -362,23 +362,8 @@ export default function Home() {
         </div>
       </section>
 
-      {/* services */}
-      <section className="section">
-        <div className="container">
-          <div className="section-head"><div><span className="kicker">{t('onePlace')}</span><h2>{t('services')}</h2></div></div>
-          <div className="grid g4">
-            {[
-              ['/search', t('book'), t('tileBookDesc'), I.LuTicket], ['/ticket-status', t('tileStatusTitle'), t('tileStatusDesc'), I.LuSearch],
-              ['/cancel', t('tileCancelTitle'), t('tileCancelDesc'), I.LuUndo2], ['/wallet', t('tileWalletTitle'), t('tileWalletDesc'), I.LuWallet],
-              ['/grievance', t('grievance'), t('tileGrievanceDesc'), I.LuMessageSquare], ['/gallery', t('gallery'), t('tileGalleryDesc'), I.LuImage],
-              ['/account', t('account'), t('tileAccountDesc'), I.LuUser], ['/help', t('tileHelpTitle'), t('tileHelpDesc'), I.LuLifeBuoy],
-            ].map(([to, tt, d, Ico]) => <Link key={to} to={to} className="tile hover-lift"><span className="ico"><Ico size={19} /></span><span className="t">{tt}</span><span className="d">{d}</span></Link>)}
-          </div>
-        </div>
-      </section>
-
       {/* gallery strip + faq */}
-      <section className="section alt">
+      <section className="section">
         <div className="container grid" style={{ gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 32 }}>
           <div>
             <span className="kicker">{t('gallery')}</span><h2>{t('networkAtGlance')}</h2>
@@ -394,7 +379,7 @@ export default function Home() {
       </section>
 
       {/* app + contact */}
-      <section className="section">
+      <section className="section alt">
         <div className="container grid g2">
           <div className="card card-pad-lg row top" style={{ gap: 18 }}>
             <span className="tile" style={{ padding: 0, border: 0 }}><span className="ico" style={{ width: 54, height: 54 }}><I.LuSmartphone size={26} /></span></span>

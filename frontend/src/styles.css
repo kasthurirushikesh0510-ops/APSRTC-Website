@@ -129,9 +129,9 @@ table.table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .brand-name b { color: var(--red); }
 .brand-tag { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
 .nav { display: flex; align-items: center; gap: 2px; margin-left: auto; }
-.nav a, .nav button.nav-link { display: inline-flex; align-items: center; gap: 4px; height: 38px; padding: 0 8px; border-radius: 8px; color: var(--text); font-weight: 600; font-size: 13.5px; white-space: nowrap; text-decoration: none; background: none; border: 0; cursor: pointer; }
-.nav a:hover, .nav button.nav-link:hover { background: var(--navy-50); color: var(--navy); }
-.nav a.active { color: var(--red); }
+.nav a:not(.btn), .nav button.nav-link { display: inline-flex; align-items: center; gap: 4px; height: 38px; padding: 0 8px; border-radius: 8px; color: var(--text); font-weight: 600; font-size: 13.5px; white-space: nowrap; text-decoration: none; background: none; border: 0; cursor: pointer; }
+.nav a:not(.btn):hover, .nav button.nav-link:hover { background: var(--navy-50); color: var(--navy); }
+.nav a:not(.btn).active { color: var(--red); }
 .dropdown { position: relative; }
 .dropdown-menu { position: absolute; right: 0; top: calc(100% + 8px); background: #fff; border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-lg); padding: 10px; width: min(600px, calc(100vw - 32px)); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; z-index: 50; }
 .dropdown-menu a { display: flex !important; align-items: flex-start !important; gap: 12px; height: auto !important; padding: 10px 12px !important; white-space: normal !important; min-width: 0; }

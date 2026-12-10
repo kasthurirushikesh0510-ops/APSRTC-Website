@@ -14,7 +14,6 @@ export const MORE = [
   { to: '/women', k: 'women', dk: 'moreDescWomen', icon: I.LuHeart },
   { to: '/bus-pass', k: 'buspass', dk: 'moreDescBuspass', icon: I.LuAccessibility },
   { to: '/tourism', k: 'tourism', dk: 'moreDescTourism', icon: I.LuMountain },
-  { to: '/mitra', k: 'mitra', dk: 'moreDescMitra', img: '/mitra-logo.webp' },
   { to: '/help', k: 'help', dk: 'moreDescHelp', icon: I.LuLifeBuoy },
   { to: '/contact', k: 'contact', dk: 'moreDescContact', icon: I.LuPhone },
   { to: '/about', k: 'aboutCat', dk: 'moreDescAbout', icon: I.LuInfo },
