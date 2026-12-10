@@ -14,7 +14,7 @@ const TYPE_LABEL = {
   'INDRA AC': 'Indra AC', 'PARKING': 'Parking', 'ULTRA DELUXE-TEN': 'Ultra Deluxe', 'AMARAVATHI MULTIAXLE AC': 'Amaravathi Multi-axle AC',
 };
 export const typeLabel = (t) => TYPE_LABEL[t] || titleCase(t || '');
-export const isAC = (t) => /AC|A\/C|INDRA|AMARAVATHI|AERO/.test(t || '');
+export const isAC = (t) => /AC|A\/C|INDRA|AMARAVATHI|AERO|DOLPHIN|STAR LINER|NIGHT RIDER/.test(t || '');
 
 export function loadNetwork(dir) {
   const t0 = Date.now();
