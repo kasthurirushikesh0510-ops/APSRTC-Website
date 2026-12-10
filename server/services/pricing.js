@@ -35,7 +35,9 @@ export const DEFAULT_SETTINGS = {
   },
   seniorCitizen: {
     minAge: 60,
-    note: 'Passengers aged 60 and above are marked as senior citizens. Carry valid age proof. No concession is applied in this demonstration - any concession follows official APSRTC rules.',
+    enabled: true,
+    pct: 25,
+    note: 'Passengers aged 60 and above receive a 25% base fare concession once their age proof ID is verified. Carry valid age proof during travel. Configurable demonstration rule - confirm with APSRTC.',
   },
   returnDiscount: {
     enabled: true,
@@ -108,21 +110,46 @@ export function farePerSeat(settings, type, km) {
 
 export function isReservable(settings, type) { return settings.reservableTypes.includes(type); }
 
-// fare share for a passenger by age: 1 = full, 0.5 = half (child)
-export function fareFactor(settings, age) {
+// fare share and type for a passenger by age and optional ID verification state
+export function fareDetails(settings, age, verified) {
+  if (age == null || age === '') return { factor: 1, fareType: 'ADULT' };
+  const n = +age;
+  const s = settings.seniorCitizen;
+  if (n >= (s?.minAge || 60)) {
+    const enabled = s?.enabled !== false;
+    const pct = s?.pct ?? 25;
+    if (enabled && verified === true && pct > 0) {
+      return { factor: (100 - pct) / 100, fareType: 'SENIOR' };
+    }
+    return { factor: 1, fareType: 'ADULT' };
+  }
   const c = settings.childFare;
-  if (!c?.enabled || age == null || age === '') return 1;
-  return +age >= c.freeBelowAge && +age <= c.halfUpToAge ? (c.pct ?? 50) / 100 : 1;
+  if (c?.enabled && n >= c.freeBelowAge && n <= c.halfUpToAge) {
+    if (verified === false) return { factor: 1, fareType: 'ADULT' };
+    return { factor: (c.pct ?? 50) / 100, fareType: 'CHILD' };
+  }
+  return { factor: 1, fareType: 'ADULT' };
 }
 
-// legs: [{ baseFare, seats:[..], role:'onward'|'return', factors?:[1, 0.5, ...] }]
+export function fareFactor(settings, age, verified) {
+  return fareDetails(settings, age, verified).factor;
+}
+
+// legs: [{ baseFare, seats:[..], role:'onward'|'return', factors?:[1, 0.75, 0.5, ...], fareTypes?:[...] }]
 export function quote(settings, legs) {
   const both = legs.length === 2;
   const rd = settings.returnDiscount;
+  const seniorPct = settings.seniorCitizen?.pct ?? 25;
+  const childPct = settings.childFare?.pct ?? 50;
   let total = 0;
   const lines = [];
   const out = legs.map((L) => {
     const factors = L.seats.map((_, i) => L.factors?.[i] ?? 1);
+    const fareTypes = L.seats.map((_, i) => {
+      if (factors[i] === 1) return 'ADULT';
+      if (L.fareTypes?.[i]) return L.fareTypes[i];
+      return Math.abs(factors[i] - childPct / 100) < 0.001 ? 'CHILD' : 'SENIOR';
+    });
     const disc = both && rd.enabled && L.role === 'return' ? rd.pct / 100 : 0;
     const gross = factors.map((f) => Math.round(L.baseFare * f));
     const seatFares = gross.map((g) => g - Math.round(g * disc)); // base fare actually paid per seat
@@ -131,15 +158,25 @@ export function quote(settings, legs) {
     const reservation = settings.fares.reservationFeePerSeat * L.seats.length;
     const sub = base + reservation - discount;
     total += sub;
-    const adults = factors.filter((f) => f === 1).length, children = factors.length - adults;
-    return { role: L.role, seats: L.seats.length, adults, children, childFare: children ? gross[factors.findIndex((f) => f !== 1)] : 0, baseFarePerSeat: L.baseFare, base, reservation, discount, subtotal: sub, seatFares };
+    const adults = fareTypes.filter((t) => t === 'ADULT').length;
+    const seniors = fareTypes.filter((t) => t === 'SENIOR').length;
+    const children = fareTypes.filter((t) => t === 'CHILD').length;
+    const seniorAmount = gross.reduce((s, g, i) => (fareTypes[i] === 'SENIOR' ? s + g : s), 0);
+    const childAmount = gross.reduce((s, g, i) => (fareTypes[i] === 'CHILD' ? s + g : s), 0);
+    const seniorFare = seniors ? gross[fareTypes.indexOf('SENIOR')] : 0;
+    const childFare = children ? gross[fareTypes.indexOf('CHILD')] : 0;
+    return {
+      role: L.role, seats: L.seats.length, adults, seniors, seniorFare, seniorAmount,
+      children, childFare, childAmount, baseFarePerSeat: L.baseFare, base, reservation, discount, subtotal: sub, seatFares,
+    };
   });
   const serviceCharge = settings.fares.serviceChargePerBooking;
   total += serviceCharge;
   out.forEach((l) => {
     const leg = l.role === 'return' ? 'Return' : 'Onward';
     if (l.adults) lines.push({ label: `${leg} base fare (${l.adults} x Rs ${l.baseFarePerSeat})`, amount: l.baseFarePerSeat * l.adults });
-    if (l.children) lines.push({ label: `${leg} child fare (${l.children} x Rs ${l.childFare}, ${settings.childFare.pct}%)`, amount: l.base - l.baseFarePerSeat * l.adults });
+    if (l.seniors) lines.push({ label: `${leg} senior fare (${l.seniors} x Rs ${l.seniorFare}, ${seniorPct}% off)`, amount: l.seniorAmount });
+    if (l.children) lines.push({ label: `${leg} child fare (${l.children} x Rs ${l.childFare}, ${childPct}%)`, amount: l.childAmount });
     lines.push({ label: `${leg} reservation fee`, amount: l.reservation });
     if (l.discount) lines.push({ label: `Return journey discount (${rd.pct}%)`, amount: -l.discount });
   });

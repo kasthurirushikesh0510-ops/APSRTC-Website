@@ -315,6 +315,29 @@ const S = {
   selectPrompt: ['Select', 'ఎంచుకోండి', 'चुनें'],
   ladiesAutoNote: ['♀ Ladies seats are given to female passengers automatically.', '♀ మహిళా సీట్లు మహిళా ప్రయాణికులకు స్వయంచాలకంగా కేటాయించబడతాయి.', '♀ महिला सीटें महिला यात्रियों को स्वतः दी जाती हैं।'],
   seniorCitizenPax: ['Senior citizen passenger', 'సీనియర్ సిటిజన్ ప్రయాణికుడు', 'वरिष्ठ नागरिक यात्री'],
+  selectIdCard: ['Select ID Card', 'ID కార్డు ఎంచుకోండి', 'ID कार्ड चुनें'],
+  idCardType: ['ID Card Type', 'ID కార్డు రకం', 'ID कार्ड प्रकार'],
+  idCardAadhaar: ['Aadhaar', 'ఆధార్', 'आधार'],
+  idCardPan: ['PAN', 'పాన్ (PAN)', 'पैन (PAN)'],
+  idCardVoter: ['Voter ID', 'ఓటర్ ID', 'वोटर ID'],
+  idCardSenior: ['Senior Citizen ID Card', 'సీనియర్ సిటిజన్ ID కార్డు', 'वरिष्ठ नागरिक ID कार्ड'],
+  idCardPassport: ['Passport', 'పాస్‌పోర్ట్', 'पासपोर्ट'],
+  idCardRation: ['Ration Card', 'రేషన్ కార్డు', 'राशन कार्ड'],
+  idNumber: ['ID Number', 'ID నంబర్', 'ID नंबर'],
+  enterIdNumber: ['Enter ID number', 'ID నంబర్ నమోదు చేయండి', 'ID नंबर दर्ज करें'],
+  aadhaarCardNumber: ['Aadhaar Card Number', 'ఆధార్ కార్డు నంబర్', 'आधार कार्ड नंबर'],
+  enterAadhaarNumber: ['Enter Aadhaar card number', 'ఆధార్ కార్డు నంబర్ నమోదు చేయండి', 'आधार कार्ड नंबर दर्ज करें'],
+  verifyIdDemo: ['Verify ID (Demo)', 'ID ధృవీకరించండి (డెమో)', 'ID सत्यापित करें (डेमो)'],
+  verified: ['Verified', 'ధృవీకరించబడింది', 'सत्यापित'],
+  notVerified: ['Not verified', 'ధృవీకరించబడలేదు', 'सत्यापित नहीं'],
+  seniorDiscountPct: ['{pct}% off', '{pct}% తగ్గింపు', '{pct}% छूट'],
+  seniorVerifiedNote: ['{pct}% base fare concession applied for this passenger.', 'ఈ ప్రయాణికునికి బేస్ ఛార్జీపై {pct}% రాయితీ వర్తించబడింది.', 'इस यात्री के लिए मूल किराए पर {pct}% छूट लागू की गई है।'],
+  seniorUnverifiedNote: ['Select an ID card, enter the ID number, and check Verify ID (Demo) for {pct}% concession. Full fare applies until verified.', '{pct}% రాయితీ కోసం ID కార్డు ఎంచుకుని, ID నంబర్ నమోదు చేసి, Verify ID (Demo) ఎంచుకోండి. ధృవీకరించే వరకు పూర్తి ఛార్జీ వర్తిస్తుంది.', '{pct}% छूट के लिए ID कार्ड चुनें, ID नंबर दर्ज करें और Verify ID (Demo) चुनें। सत्यापन तक पूरा किराया लागू रहेगा।'],
+  childVerifiedNote: ['{pct}% child fare concession applied for this passenger.', 'ఈ ప్రయాణికునికి {pct}% పిల్లల ఛార్జీ రాయితీ వర్తించబడింది.', 'इस यात्री के लिए {pct}% बाल किराया छूट लागू की गई है।'],
+  childUnverifiedNote: ['Enter Aadhaar Card Number and check Verify ID (Demo) for {pct}% child fare. Full fare applies until verified.', '{pct}% పిల్లల ఛార్జీ కోసం ఆధార్ కార్డు నంబర్ నమోదు చేసి, Verify ID (Demo) ఎంచుకోండి. ధృవీకరించే వరకు పూర్తి ఛార్జీ వర్తిస్తుంది.', '{pct}% बाल किराए के लिए आधार कार्ड नंबर दर्ज करें और Verify ID (Demo) चुनें। सत्यापन तक पूरा किराया लागू रहेगा।'],
+  errSelectIdCard: ['Select an ID card type', 'ID కార్డు రకాన్ని ఎంచుకోండి', 'ID कार्ड प्रकार चुनें'],
+  errEnterIdNumber: ['Enter ID number to verify', 'ధృవీకరించడానికి ID నంబర్ నమోదు చేయండి', 'सत्यापित करने के लिए ID नंबर दर्ज करें'],
+  errEnterAadhaar: ['Enter Aadhaar number to verify', 'ధృవీకరించడానికి ఆధార్ నంబర్ నమోదు చేయండి', 'सत्यापित करने के लिए आधार नंबर दर्ज करें'],
   childrenUnderN: ['Children under {n}', '{n} ఏళ్ల లోపు పిల్లలు', '{n} वर्ष से कम बच्चे'],
   freeNoTicket: ['Free · no ticket', 'ఉచితం · టికెట్ లేదు', 'मुफ्त · बिना टिकट'],
   addChild: ['Add child', 'పిల్లలను జోడించండి', 'बच्चा जोड़ें'],
@@ -732,6 +755,12 @@ export function translateDataText(text, lang) {
     return lang === 'te'
       ? `${leg} బేస్ ఛార్జీ (${m[2]} x రూ. ${m[3]})`
       : `${leg} मूल किराया (${m[2]} x ₹${m[3]})`;
+  }
+  if ((m = /^(Onward|Return) senior fare \((\d+) x Rs (\d+), (\d+)% off\)$/.exec(trimmed))) {
+    const leg = m[1] === 'Return' ? (lang === 'te' ? 'తిరుగు' : 'वापसी') : (lang === 'te' ? 'వెళ్ళే' : 'जाने का');
+    return lang === 'te'
+      ? `${leg} సీనియర్ సిటిజన్ ఛార్జీ (${m[2]} x రూ. ${m[3]}, ${m[4]}% తగ్గింపు)`
+      : `${leg} वरिष्ठ नागरिक किराया (${m[2]} x ₹${m[3]}, ${m[4]}% छूट)`;
   }
   if ((m = /^(Onward|Return) child fare \((\d+) x Rs (\d+), (\d+)%\)$/.exec(trimmed))) {
     const leg = m[1] === 'Return' ? (lang === 'te' ? 'తిరుగు' : 'वापसी') : (lang === 'te' ? 'వెళ్ళే' : 'जाने का');

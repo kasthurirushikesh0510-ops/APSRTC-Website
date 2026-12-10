@@ -249,6 +249,16 @@ function WeatherChip({ place, date }) {
 }
 
 // =================== passenger details ===================
+const SENIOR_ID_CARDS = [
+  ['Aadhaar', 'idCardAadhaar'],
+  ['PAN', 'idCardPan'],
+  ['Voter ID', 'idCardVoter'],
+  ['Senior Citizen ID Card', 'idCardSenior'],
+  ['Passport', 'idCardPassport'],
+  ['Ration Card', 'idCardRation'],
+];
+const DEFAULT_SENIOR_NOTE = 'Passengers aged 60 and above receive a 25% base fare concession once their age proof ID is verified. Carry valid age proof during travel. Configurable demonstration rule - confirm with APSRTC.';
+
 export function PassengersPage() {
   const { t, tx } = useLang();
   useTitle(t('passengerDetails'));
@@ -259,9 +269,18 @@ export function PassengersPage() {
   const pax = draft.pax || 1;
   const [quote, setQuote] = useState(null);
   const [qErr, setQErr] = useState(null);
-  const [people, setPeople] = useState(() => Array.from({ length: pax }, (_, i) => ({ name: i === 0 && user ? user.name.replace(/ \(.*\)/, '') : '', age: '', gender: '' })));
+  const [people, setPeople] = useState(() => Array.from({ length: pax }, (_, i) => ({
+    name: i === 0 && user ? user.name.replace(/ \(.*\)/, '') : '',
+    age: '',
+    gender: '',
+    idType: '',
+    idNumber: '',
+    idVerified: false,
+  })));
   const { data: rules } = useApi('/api/settings/public');
   const seniorAge = rules?.seniorCitizen?.minAge || 60;
+  const seniorEnabled = rules?.seniorCitizen?.enabled !== false;
+  const seniorPct = rules?.seniorCitizen?.pct ?? 25;
   // give ladies seats to female passengers first; everyone else gets the remaining seats
   const seatPlan = useMemo(() => (draft.legs || []).map((L) => {
     const ladies = L.ladies || [];
@@ -278,17 +297,33 @@ export function PassengersPage() {
   useEffect(() => { if (user) { setContact((c) => ({ mobile: c.mobile || user.mobile, email: c.email || user.email })); setPeople((p) => p.map((x, i) => (i === 0 && !x.name ? { ...x, name: user.name.replace(/ \(.*\)/, '') } : x))); } }, [user]);
   const [infants, setInfants] = useState([]);
   const cf = rules?.childFare || { enabled: true, freeBelowAge: 5, halfUpToAge: 12, pct: 50 };
+  const isSenior = (age) => age !== '' && +age >= seniorAge;
   const isChild = (age) => cf.enabled && age !== '' && +age >= cf.freeBelowAge && +age <= cf.halfUpToAge;
   const tooYoung = (age) => cf.enabled && age !== '' && +age >= 0 && +age < cf.freeBelowAge;
-  const agesKey = people.map((p) => (p.age === '' ? '' : +p.age)).join(',');
-  // re-price whenever ages change (children pay the child fare)
+  const ageBand = (age) => (isSenior(age) ? 'senior' : isChild(age) ? 'child' : 'other');
+  const isVerifiedFor = (p) => {
+    if (!p.idVerified || !p.idNumber?.trim()) return false;
+    if (isSenior(p.age)) return Boolean(p.idType);
+    return isChild(p.age);
+  };
+  const pricingKey = people.map((p) => `${p.age === '' ? '' : +p.age}:${isVerifiedFor(p) ? 1 : 0}`).join('|') + `|${seniorAge}:${seniorPct}:${cf.enabled}:${cf.freeBelowAge}:${cf.halfUpToAge}:${cf.pct}`;
+  // re-price immediately whenever ages or verification flags change
   useEffect(() => {
     if (!draft.legs?.length) return;
-    const tm = setTimeout(() => {
-      api('/api/bookings/quote', { method: 'POST', body: { legs: draft.legs, ages: people.map((p) => (p.age === '' ? null : +p.age)) } }).then(setQuote).catch(setQErr);
-    }, 250);
-    return () => clearTimeout(tm);
-  }, [agesKey]);
+    let stale = false;
+    api('/api/bookings/quote', {
+      method: 'POST',
+      body: {
+        legs: draft.legs,
+        passengers: people.map((p) => ({
+          age: p.age === '' ? null : +p.age,
+          idVerified: isVerifiedFor(p),
+        })),
+      },
+    }).then((res) => { if (!stale) { setQuote(res); setQErr(null); } })
+      .catch((e) => { if (!stale) setQErr(e); });
+    return () => { stale = true; };
+  }, [pricingKey]);
   if (!draft.legs?.length || (draft.ret && draft.legs.length < 2)) return <div className="container page-body"><Empty icon={I.LuTicket} title={t('noJourneySel')}><ButtonLink to="/search">{t('search')}</ButtonLink></Empty></div>;
 
   const validate = () => {
@@ -313,12 +348,71 @@ export function PassengersPage() {
     setBusy(true);
     try {
       const legs = draft.legs.map((L, k) => ({ serviceId: L.serviceId, date: L.date, fromSeq: L.fromSeq, toSeq: L.toSeq, seats: seatPlan[k].seats }));
-      const b = await api('/api/bookings', { method: 'POST', body: { legs, passengers: people.map((p) => ({ ...p, age: +p.age })), contact, infants: infants.map((c) => ({ name: c.name.trim(), age: +c.age })) } });
+      const b = await api('/api/bookings', {
+        method: 'POST',
+        body: {
+          legs,
+          passengers: people.map((p) => ({
+            name: p.name,
+            age: +p.age,
+            gender: p.gender,
+            ...(isSenior(p.age) || isChild(p.age)
+              ? {
+                  ...(isSenior(p.age) && p.idType ? { idType: p.idType } : isChild(p.age) && p.idNumber.trim() ? { idType: 'Aadhaar' } : {}),
+                  ...(p.idNumber.trim() ? { idNumber: p.idNumber.trim() } : {}),
+                  idVerified: isVerifiedFor(p),
+                }
+              : { idVerified: false }),
+          })),
+          contact,
+          infants: infants.map((c) => ({ name: c.name.trim(), age: +c.age })),
+        },
+      });
       keyStore.set(b.pnr, b.accessKey);
       navigate('/book/pay/' + b.pnr);
     } catch (e) { toast(e.message, 'error'); if (e.status === 409) history.back(); } finally { setBusy(false); }
   };
-  const upd = (i, k, v) => setPeople((l) => l.map((p, j) => (j === i ? { ...p, [k]: v } : p)));
+  const clearVerifyErrs = (i) => setErrs((prev) => {
+    if (!prev['idt' + i] && !prev['idn' + i]) return prev;
+    const next = { ...prev };
+    delete next['idt' + i];
+    delete next['idn' + i];
+    return next;
+  });
+  const upd = (i, k, v) => {
+    clearVerifyErrs(i);
+    setPeople((l) => l.map((p, j) => {
+      if (j !== i) return p;
+      if (k === 'age' && ageBand(v) !== ageBand(p.age)) {
+        return { ...p, age: v, idType: '', idNumber: '', idVerified: false };
+      }
+      if (k === 'idNumber' && !v.trim()) {
+        return { ...p, idNumber: v, idVerified: false };
+      }
+      if (k === 'idType' && !v) {
+        return { ...p, idType: v, idVerified: false };
+      }
+      return { ...p, [k]: v };
+    }));
+  };
+  const toggleVerify = (i, checked) => {
+    const p = people[i];
+    if (!checked) {
+      clearVerifyErrs(i);
+      upd(i, 'idVerified', false);
+      return;
+    }
+    const senior = isSenior(p.age);
+    const e = {};
+    if (senior && !p.idType) e['idt' + i] = t('errSelectIdCard');
+    if (!p.idNumber?.trim()) e['idn' + i] = senior ? t('errEnterIdNumber') : t('errEnterAadhaar');
+    if (Object.keys(e).length) {
+      setErrs((prev) => ({ ...prev, ...e }));
+      return;
+    }
+    clearVerifyErrs(i);
+    upd(i, 'idVerified', true);
+  };
   return (
     <>
       <PageHero title={t('passengerDetails')} crumbs={[{ label: t('book'), to: '/search' }, { label: t('stepPassengers') }]} />
@@ -330,19 +424,86 @@ export function PassengersPage() {
             <div className="card">
               <div className="card-head"><h3><I.LuUsers size={17} /> {t('passengers')}</h3><span className="small muted">{t('seatsPerJourney', { n: pax })}</span></div>
               <div className="card-pad stack">
-                {people.map((p, i) => (
-                  <div key={i} className="grid" style={{ gridTemplateColumns: 'minmax(0,2fr) 90px 150px 120px', gap: 12, alignItems: 'start' }}>
-                    <Input label={t('passengerNameN', { n: i + 1 })} value={p.name} onChange={(e) => upd(i, 'name', e.target.value)} error={errs['n' + i]} autoComplete="name" maxLength={60} />
-                    <Input label={t('ageCol')} type="number" min="1" max="110" value={p.age} onChange={(e) => upd(i, 'age', e.target.value)} error={errs['a' + i]} />
-                    <Select label={t('genderCol')} value={p.gender} onChange={(e) => upd(i, 'gender', e.target.value)} error={errs['g' + i]} placeholder={t('selectPrompt')} options={[{ value: 'F', label: t('female') }, { value: 'M', label: t('male') }, { value: 'O', label: t('otherGender') }]} />
-                    <div className="field"><label>{t('seatCol')}</label><div className="row wrap" style={{ gap: 4, minHeight: 44 }}>{seatPlan.map((L, k) => { const s = L.seats[i]; const lady = L.ladies.includes(s); return <span key={k} className={'badge ' + (lady ? 'pink' : 'gray')} title={(k ? tx('Return') : tx('Onward')) + (lady ? ' · ' + t('ladiesSeat') : '')}>{seatPlan.length > 1 ? (k ? 'R ' : 'O ') : ''}{s}{lady ? ' ♀' : ''}</span>; })}</div></div>
-                    {+p.age >= seniorAge && <div className="full" style={{ gridColumn: '1 / -1', marginTop: -6 }}><Badge tone="gold"><I.LuStar size={12} /> {t('seniorCitizen')} ({seniorAge}+)</Badge></div>}
-                    {isChild(p.age) && <div className="full" style={{ gridColumn: '1 / -1', marginTop: -6 }}><Badge tone="blue"><I.LuBaby size={12} /> {t('childFare')} ({cf.freeBelowAge}–{cf.halfUpToAge}) · {cf.pct}%</Badge></div>}
-                    {tooYoung(p.age) && <div className="full" style={{ gridColumn: '1 / -1', marginTop: -6 }}><Notice tone="warn"><span className="small">{tx(cf.note)}</span></Notice></div>}
-                  </div>
-                ))}
+                {people.map((p, i) => {
+                  const senior = isSenior(p.age);
+                  const child = isChild(p.age);
+                  const verified = isVerifiedFor(p);
+                  return (
+                    <div key={i} className="grid" style={{ gridTemplateColumns: 'minmax(0,2fr) 90px 150px 120px', gap: 12, alignItems: 'start' }}>
+                      <Input label={t('passengerNameN', { n: i + 1 })} value={p.name} onChange={(e) => upd(i, 'name', e.target.value)} error={errs['n' + i]} autoComplete="name" maxLength={60} />
+                      <Input label={t('ageCol')} type="number" min="1" max="110" value={p.age} onChange={(e) => upd(i, 'age', e.target.value)} error={errs['a' + i]} />
+                      <Select label={t('genderCol')} value={p.gender} onChange={(e) => upd(i, 'gender', e.target.value)} error={errs['g' + i]} placeholder={t('selectPrompt')} options={[{ value: 'F', label: t('female') }, { value: 'M', label: t('male') }, { value: 'O', label: t('otherGender') }]} />
+                      <div className="field"><label>{t('seatCol')}</label><div className="row wrap" style={{ gap: 4, minHeight: 44 }}>{seatPlan.map((L, k) => { const s = L.seats[i]; const lady = L.ladies.includes(s); return <span key={k} className={'badge ' + (lady ? 'pink' : 'gray')} title={(k ? tx('Return') : tx('Onward')) + (lady ? ' · ' + t('ladiesSeat') : '')}>{seatPlan.length > 1 ? (k ? 'R ' : 'O ') : ''}{s}{lady ? ' ♀' : ''}</span>; })}</div></div>
+                      {senior && (
+                        <div className={'pax-verify-box' + (verified ? ' is-verified' : '')}>
+                          <div className="row between wrap" style={{ gap: 8 }}>
+                            <Badge tone="gold"><I.LuStar size={12} /> {t('seniorCitizen')} ({seniorAge}+){seniorEnabled && seniorPct > 0 ? ` · ${t('seniorDiscountPct', { pct: seniorPct })}` : ''}</Badge>
+                            {verified
+                              ? <Badge tone="green"><I.LuCircleCheck size={12} /> {t('verified')}</Badge>
+                              : <Badge tone="amber"><I.LuTriangleAlert size={12} /> {t('notVerified')}</Badge>}
+                          </div>
+                          <div className="pax-verify-grid">
+                            <Select
+                              label={t('idCardType')}
+                              placeholder={t('selectIdCard')}
+                              value={p.idType}
+                              error={errs['idt' + i]}
+                              onChange={(e) => upd(i, 'idType', e.target.value)}
+                              options={SENIOR_ID_CARDS.map(([val, key]) => ({ value: val, label: t(key) }))}
+                            />
+                            <Input
+                              label={t('idNumber')}
+                              placeholder={t('enterIdNumber')}
+                              value={p.idNumber}
+                              maxLength={30}
+                              error={errs['idn' + i]}
+                              onChange={(e) => upd(i, 'idNumber', e.target.value)}
+                            />
+                            <div className="field">
+                              <label aria-hidden="true">{'\u00A0'}</label>
+                              <label className={'check verify-check' + (verified ? ' on' : '')}>
+                                <input type="checkbox" checked={verified} onChange={(e) => toggleVerify(i, e.target.checked)} />
+                                <span>{t('verifyIdDemo')}</span>
+                              </label>
+                            </div>
+                          </div>
+                          <div className="xs muted">{verified ? t('seniorVerifiedNote', { pct: seniorPct }) : t('seniorUnverifiedNote', { pct: seniorPct })}</div>
+                        </div>
+                      )}
+                      {child && (
+                        <div className={'pax-verify-box' + (verified ? ' is-verified' : '')}>
+                          <div className="row between wrap" style={{ gap: 8 }}>
+                            <Badge tone="blue"><I.LuBaby size={12} /> {t('childFare')} ({cf.freeBelowAge}–{cf.halfUpToAge}) · {cf.pct}%</Badge>
+                            {verified
+                              ? <Badge tone="green"><I.LuCircleCheck size={12} /> {t('verified')}</Badge>
+                              : <Badge tone="amber"><I.LuTriangleAlert size={12} /> {t('notVerified')}</Badge>}
+                          </div>
+                          <div className="pax-verify-grid child">
+                            <Input
+                              label={t('aadhaarCardNumber')}
+                              placeholder={t('enterAadhaarNumber')}
+                              value={p.idNumber}
+                              maxLength={20}
+                              error={errs['idn' + i]}
+                              onChange={(e) => upd(i, 'idNumber', e.target.value)}
+                            />
+                            <div className="field">
+                              <label aria-hidden="true">{'\u00A0'}</label>
+                              <label className={'check verify-check' + (verified ? ' on' : '')}>
+                                <input type="checkbox" checked={verified} onChange={(e) => toggleVerify(i, e.target.checked)} />
+                                <span>{t('verifyIdDemo')}</span>
+                              </label>
+                            </div>
+                          </div>
+                          <div className="xs muted">{verified ? t('childVerifiedNote', { pct: cf.pct }) : t('childUnverifiedNote', { pct: cf.pct })}</div>
+                        </div>
+                      )}
+                      {tooYoung(p.age) && <div className="full" style={{ gridColumn: '1 / -1', marginTop: -6 }}><Notice tone="warn"><span className="small">{tx(cf.note)}</span></Notice></div>}
+                    </div>
+                  );
+                })}
                 {seatPlan.some((L) => L.seats.some((s) => L.ladies.includes(s))) && <div className="xs" style={{ color: '#9D174D' }}>{t('ladiesAutoNote')} {tx(rules?.ladiesSeats?.note)}</div>}
-                {people.some((p) => +p.age >= seniorAge) && <Notice title={t('seniorCitizenPax')}><span className="small">{tx(rules?.seniorCitizen?.note)}</span></Notice>}
+                {people.some((p) => isSenior(p.age)) && <Notice title={t('seniorCitizenPax')}><span className="small">{tx(rules?.seniorCitizen?.note || DEFAULT_SENIOR_NOTE)}</span></Notice>}
               </div>
             </div>
             {cf.enabled && <div className="card">

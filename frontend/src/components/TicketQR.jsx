@@ -104,7 +104,7 @@ export function Ticket({ b }) {
 
           <table className="table" style={{ fontSize: 13.5 }}>
             <thead><tr><th>{t('passengerCol')}</th><th>{t('ageCol')}</th><th>{t('genderCol')}</th><th>{t('seatCol')}</th><th>{t('statusCol')}</th></tr></thead>
-            <tbody>{b.passengers.map((p, i) => <tr key={p.id}><td className="bold">{p.name}{(p.senior ?? p.age >= 60) && <> <Badge tone="gold">{t('seniorCitizen')}</Badge></>}{p.fareType === 'CHILD' && <> <Badge tone="blue">{t('childFare')}</Badge></>}</td><td>{p.age}</td><td>{{ F: t('female'), M: t('male'), O: t('otherGender') }[p.gender]}</td><td className="mono">{b.legs.map((L) => L.seats[i] ? L.seats[i] + ((L.ladiesSeats || []).includes(L.seats[i]) ? ' ♀' : '') : '—').join(' / ')}</td><td><StatusBadge status={p.status} /></td></tr>)}</tbody>
+            <tbody>{b.passengers.map((p, i) => <tr key={p.id}><td className="bold">{p.name}{(p.senior ?? p.age >= 60) && <> <Badge tone="gold">{t('seniorCitizen')}</Badge></>}{p.fareType === 'CHILD' && <> <Badge tone="blue">{t('childFare')}</Badge></>}{p.idVerified && <> <Badge tone="green">{t('verified')}</Badge></>}</td><td>{p.age}</td><td>{{ F: t('female'), M: t('male'), O: t('otherGender') }[p.gender]}</td><td className="mono">{b.legs.map((L) => L.seats[i] ? L.seats[i] + ((L.ladiesSeats || []).includes(L.seats[i]) ? ' ♀' : '') : '—').join(' / ')}</td><td><StatusBadge status={p.status} /></td></tr>)}</tbody>
           </table>
           {b.infants?.length > 0 && <div className="small mt"><b>{t('childrenUnder5Free')}</b> {b.infants.map((c) => `${c.name} (${c.age})`).join(', ')}</div>}
         </div>

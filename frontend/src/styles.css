@@ -534,3 +534,15 @@ table.table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .weather-chip.wx-rain svg, .weather-chip.wx-drizzle svg, .weather-chip.wx-storm svg { color: #BFE0FF; }
 .weather-chip .lo, .weather-chip .pl { color: rgba(255,255,255,.85); }
 .weather-chip .rain { color: #BFE0FF; font-size: 12px; }
+
+/* passenger age verification controls */
+.pax-verify-box { grid-column: 1 / -1; margin-top: -2px; margin-bottom: 4px; padding: 12px 14px; border-radius: var(--radius-sm); background: #FAF6F0; border: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
+.pax-verify-box.is-verified { background: var(--green-50); border-color: #BBF7D0; }
+.pax-verify-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) auto; gap: 12px; align-items: start; }
+.pax-verify-grid.child { grid-template-columns: minmax(0, 1fr) auto; }
+.verify-check { height: 44px; padding: 0 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-strong); background: #fff; font-weight: 600; white-space: nowrap; }
+.verify-check.on { border-color: #86EFAC; color: var(--green); }
+@media (max-width: 720px) {
+  .pax-verify-grid, .pax-verify-grid.child { grid-template-columns: 1fr; }
+  .verify-check { height: auto; padding: 10px 12px; }
+}
