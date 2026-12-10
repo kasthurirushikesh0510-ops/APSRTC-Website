@@ -17,6 +17,7 @@ export function securityHeaders(req, res, next) {
       "font-src 'self' https://fonts.gstatic.com data:",
       "img-src 'self' data: blob: https://*.tile.openstreetmap.org https://unpkg.com https://upload.wikimedia.org",
       "connect-src 'self'",
+      "media-src 'self' blob:",
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'",

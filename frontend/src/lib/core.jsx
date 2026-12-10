@@ -41,16 +41,57 @@ export const qs = (o) => new URLSearchParams(Object.entries(o).filter(([, v]) =>
 export class ApiError extends Error { constructor(msg, status, details) { super(msg); this.status = status; this.details = details || {}; } }
 const csrfToken = () => (document.cookie.match(/(?:^|; )csrf_token=([^;]+)/) || [])[1];
 let csrfPrimed = null;
-export async function api(path, { method = 'GET', body, raw } = {}) {
-  if (method !== 'GET' && !csrfToken()) { csrfPrimed ||= fetch('/api/health', { credentials: 'same-origin' }); await csrfPrimed; }
+export async function api(
+  path,
+  { method = 'GET', body, raw, signal } = {}
+) {
+  if (method !== 'GET' && !csrfToken()) {
+    csrfPrimed ||= fetch('/api/health', {
+      credentials: 'same-origin'
+    });
+
+    await csrfPrimed;
+  }
+
   const res = await fetch(path, {
-    method, credentials: 'same-origin',
-    headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(method !== 'GET' ? { 'X-CSRF-Token': decodeURIComponent(csrfToken() || '') } : {}) },
+    method,
+
+    credentials: 'same-origin',
+
+    headers: {
+      ...(body
+        ? { 'Content-Type': 'application/json' }
+        : {}),
+
+      ...(method !== 'GET'
+        ? {
+            'X-CSRF-Token':
+              decodeURIComponent(csrfToken() || '')
+          }
+        : {})
+    },
+
     body: body ? JSON.stringify(body) : undefined,
+
+    signal
   });
+
   if (raw) return res;
-  const data = res.headers.get('content-type')?.includes('json') ? await res.json() : await res.text();
-  if (!res.ok) throw new ApiError(data?.error || `Request failed (${res.status})`, res.status, data?.details);
+
+  const data = res.headers
+    .get('content-type')
+    ?.includes('json')
+      ? await res.json()
+      : await res.text();
+
+  if (!res.ok) {
+    throw new ApiError(
+      data?.error || `Request failed (${res.status})`,
+      res.status,
+      data?.details
+    );
+  }
+
   return data;
 }
 export function useApi(path, deps = []) {
