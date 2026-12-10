@@ -5,6 +5,10 @@ import { rateLimit } from '../lib/security.js';
 import { digits } from '../lib/util.js';
 import { quote, fareFactor } from '../services/pricing.js';
 import { publicBooking } from '../services/booking.js';
+import { busPhotos } from '../lib/busphotos.js';
+import { fileURLToPath } from 'node:url';
+
+const MEDIA_DIR = process.env.MEDIA_DIR || fileURLToPath(new URL('../data/media', import.meta.url));
 
 export function passengerRoutes(app, ctx) {
   const { db, engine, getSettings, audit } = ctx;
@@ -105,7 +109,7 @@ export function passengerRoutes(app, ctx) {
     const q = check(req.query, { serviceId: R.str({ required: true, max: 60 }), date: R.date({ required: true }), fromSeq: R.int({ required: true, min: 0 }), toSeq: R.int({ required: true, min: 1 }) });
     const m = engine.seatMap(q);
     const stops = ctx.net.serviceDetail(q.serviceId).stops;
-    res.json({ ...m, boardingPoints: stops.slice(0, q.toSeq).map((s) => ({ seq: s.seq, name: s.name, time: s.time })), droppingPoints: stops.slice(q.fromSeq + 1).map((s) => ({ seq: s.seq, name: s.name, time: s.time })) });
+    res.json({ ...m, busPhotos: busPhotos(ctx.mediaDir || MEDIA_DIR, m.leg.type), boardingPoints: stops.slice(0, q.toSeq).map((s) => ({ seq: s.seq, name: s.name, time: s.time })), droppingPoints: stops.slice(q.fromSeq + 1).map((s) => ({ seq: s.seq, name: s.name, time: s.time })) });
   });
   app.post('/api/bookings/quote', (req, res) => {
     const legs = (req.body.legs || []).slice(0, 2).map((L, k) => ({ ...engine.legInfo(L), seats: (L.seats || []).map(Number), role: k ? 'return' : 'onward' }));
