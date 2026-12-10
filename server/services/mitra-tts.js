@@ -7,6 +7,36 @@ const LANGUAGES = {
   hi: 'hi-IN'
 };
 
+// Verified female speakers for Sarvam AI bulbul:v3 (docs.sarvam.ai).
+const SPEAKERS = {
+  en: 'neha',
+  te: 'priya',
+  hi: 'neha'
+};
+
+export const TTS_CONFIG = {
+  model: 'bulbul:v3',
+  languages: LANGUAGES,
+  speakers: SPEAKERS,
+  pace: 1.0,
+  output_audio_codec: 'mp3'
+};
+
+export function isSensitiveSpeechText(text) {
+  return /\bDM\d{8}\b/i.test(text) || /\p{Nd}{10,}/u.test(text);
+}
+
+export function buildSarvamPayload(text, lang) {
+  return {
+    text,
+    language_code: LANGUAGES[lang],
+    model: TTS_CONFIG.model,
+    speaker: SPEAKERS[lang] || 'neha',
+    pace: TTS_CONFIG.pace,
+    output_audio_codec: TTS_CONFIG.output_audio_codec
+  };
+}
+
 export async function mitraTTS(req, res) {
 
   const text =
@@ -32,10 +62,7 @@ export async function mitraTTS(req, res) {
 
   // Basic protection for sensitive identifiers.
 
-  if (
-    /\bDM\d{8}\b/i.test(text) ||
-    /\p{Nd}{10,}/u.test(text)
-  ) {
+  if (isSensitiveSpeechText(text)) {
     return res.status(400).json({
       error: 'Sensitive identifiers are not supported'
     });
@@ -68,14 +95,7 @@ export async function mitraTTS(req, res) {
           'api-subscription-key': key
         },
 
-        body: JSON.stringify({
-          text,
-          language_code: LANGUAGES[lang],
-          model: 'bulbul:v3',
-          speaker: 'shubh',
-          pace: 1.0,
-          output_audio_codec: 'mp3'
-        }),
+        body: JSON.stringify(buildSarvamPayload(text, lang)),
 
         signal: controller.signal
       }
