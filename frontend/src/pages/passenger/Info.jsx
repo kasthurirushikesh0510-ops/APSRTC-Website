@@ -221,7 +221,7 @@ export function BusPassPage() {
             <p className="small muted mt">{data.qrConcept}</p>
           </div>
           <Notice tone="warn" title="Official application channels">This portal provides scheme information only and does not collect SADAREM IDs, Aadhaar details, certificates, photographs or medical information.</Notice>
-          <div className="card card-pad-lg"><h4>Apply officially</h4><p className="small">APSRTC Official Mobile App, or WhatsApp "Mana Mitra" <a href="https://wa.me/919552300009" target="_blank" rel="noreferrer"><b>9552300009</b></a>.</p><Link to="/women" className="small">Looking for women's travel information? →</Link></div>
+          <div className="card card-pad-lg"><h4>Apply officially</h4><p className="small">APSRTC Official Mobile App, or WhatsApp "Mana Mitra" <a href="https://wa.me/919552300009" target="_blank" rel="noopener noreferrer"><b>9552300009</b></a>.</p><Link to="/women" className="small">Looking for women's travel information? →</Link></div>
         </aside>
       </div>
     </>
@@ -372,7 +372,7 @@ export function ContactPage() {
             {g.items.map((it) => (
               <div key={it.label} className="row top" style={{ padding: '10px 0', borderBottom: '1px solid var(--border)' }}>
                 <span className="tile" style={{ padding: 0, border: 0 }}><span className="ico" style={{ width: 34, height: 34 }}>{it.href?.startsWith('tel') ? <I.LuPhone size={16} /> : it.href?.startsWith('mailto') ? <I.LuMail size={16} /> : <I.LuInfo size={16} />}</span></span>
-                <div className="grow"><div className="xs muted">{it.label}</div>{it.href ? <a href={it.href} target={it.href.startsWith('http') ? '_blank' : undefined} rel="noreferrer" className="bold">{it.value}</a> : <div className={'bold ' + (it.placeholder ? 'muted' : '')}>{it.value}</div>}
+                <div className="grow"><div className="xs muted">{it.label}</div>{it.href ? <a href={it.href} target={it.href.startsWith('http') ? '_blank' : undefined} rel={it.href.startsWith('http') ? 'noopener noreferrer' : undefined} className="bold">{it.value}</a> : <div className={'bold ' + (it.placeholder ? 'muted' : '')}>{it.value}</div>}
                   <div className="xs">{it.placeholder ? <Badge tone="amber">Placeholder</Badge> : it.source && <span className="muted">Source: {it.source}</span>}</div></div>
               </div>
             ))}

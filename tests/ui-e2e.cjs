@@ -9,7 +9,7 @@ const day = (n) => new Date(Date.now() + 330 * 60000 + n * 86400000).toISOString
   const ctx = await b.newContext({ viewport: { width: 1366, height: 900 } });
   const p = await ctx.newPage();
   const errs = [];
-  p.on('console', (m) => { if (m.type() === 'error' && !/ERR_TUNNEL|fonts|unpkg/.test(m.text())) errs.push(p.url() + ' :: ' + m.text().slice(0, 200)); });
+  p.on('console', (m) => { if (m.type() === 'error' && !/ERR_TUNNEL/.test(m.text())) errs.push(p.url() + ' :: ' + m.text().slice(0, 200)); });
   p.on('pageerror', (e) => errs.push(p.url() + ' :: PAGEERROR ' + e.message.slice(0, 300)));
   const step = async (name, fn) => { try { await fn(); } catch (e) { errs.push('STEP ' + name + ': ' + e.message.split('\n')[0]); await p.screenshot({ path: S + 'fail-' + name + '.png' }); } };
   // booking flow
