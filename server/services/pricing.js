@@ -81,7 +81,7 @@ export function mergeSettings(stored = {}) {
 const round5 = (x) => Math.round(x / 5) * 5;
 
 // sleeper coaches: 2+1 berths on a lower and an upper deck, 15 each (berths 1-15 lower, 16-30 upper)
-export const isSleeper = (type) => /SLEEPER/.test(String(type || ''));
+export const isSleeper = (type) => /SLEEPER|STAR LINER/.test(String(type || ''));
 function sleeperLayout() {
   const decks = []; let n = 1;
   for (const name of ['Lower deck', 'Upper deck']) {
