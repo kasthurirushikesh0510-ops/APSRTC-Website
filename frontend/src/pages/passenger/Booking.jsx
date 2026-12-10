@@ -59,6 +59,7 @@ export function SearchPage() {
             <h1 style={{ margin: 0 }}>{data?.from || sFrom} <I.LuArrowRight size={26} style={{ verticalAlign: -4 }} /> {data?.to || sTo}</h1>
             <div className="row" style={{ color: '#FFF0E0' }}><I.LuCalendar size={16} /> {fmtDate(sDate, { weekday: 'long', day: 'numeric', month: 'long' })} · {pax} passenger{pax > 1 ? 's' : ''}</div>
           </div>
+          <div className="weather-row"><WeatherChip place={data?.from || sFrom} date={sDate} /><WeatherChip place={data?.to || sTo} date={sDate} /></div>
           {isReturn && draft.legs?.[0] && <div className="notice ok mt" style={{ maxWidth: 680 }}><I.LuCircleCheck size={18} /><div>Onward selected: <b>{draft.legs[0].summary.depart}</b> {draft.legs[0].summary.typeLabel} #{draft.legs[0].summary.number}, seats {draft.legs[0].seats.join(', ')} · <button className="link-btn" onClick={() => navigate('/search?' + qs({ ...query, leg: '' }))}>change</button></div></div>}
         </div>
       </section>
@@ -218,6 +219,26 @@ function BusPhotos({ photos, title, onClose }) {
         document.body
       )}
     </div>
+  );
+}
+
+// small forecast chip for a city on the travel date; renders nothing if the forecast isn't available
+const WX_ICON = { sun: 'LuSun', 'cloud-sun': 'LuCloudSun', cloud: 'LuCloud', fog: 'LuCloudFog', drizzle: 'LuCloudDrizzle', rain: 'LuCloudRain', snow: 'LuCloudSnow', storm: 'LuCloudLightning' };
+function WeatherChip({ place, date }) {
+  const { data } = useApi(place && date ? '/api/weather?' + qs({ place, date }) : null);
+  if (!data?.available) return null;
+  const icon = data.current?.icon || data.icon;
+  const Ico = I[WX_ICON[icon]] || I.LuCloud;
+  const rain = data.rainChance != null && data.rainChance >= 30 ? ` · ${data.rainChance}% rain` : '';
+  const tip = `${data.place}: ${data.label}, ${data.tMax}°C / ${data.tMin}°C${rain}${data.current ? ` · now ${data.current.temp}°C` : ''}. Forecast from Open-Meteo.`;
+  return (
+    <span className={'weather-chip wx-' + icon} title={tip} aria-label={tip}>
+      <Ico size={16} aria-hidden="true" />
+      <b>{data.current ? data.current.temp : data.tMax}°</b>
+      {!data.current && <span className="lo">{data.tMin}°</span>}
+      <span className="pl">{data.place}</span>
+      {rain && <span className="rain">{data.rainChance}%</span>}
+    </span>
   );
 }
 

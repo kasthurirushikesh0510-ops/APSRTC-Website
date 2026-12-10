@@ -525,4 +525,11 @@ table.table { width: 100%; border-collapse: collapse; font-size: 14px; }
 
 .points label .grow { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .points label b { flex: none; font-variant-numeric: tabular-nums; }
-
+/* weather chips on the search results header */
+.weather-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.weather-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.28); color: #fff; font-size: 13px; line-height: 1.4; cursor: default; }
+.weather-chip svg { color: #FFE08A; flex: none; }
+.weather-chip.wx-cloud svg, .weather-chip.wx-fog svg { color: #F3F4F6; }
+.weather-chip.wx-rain svg, .weather-chip.wx-drizzle svg, .weather-chip.wx-storm svg { color: #BFE0FF; }
+.weather-chip .lo, .weather-chip .pl { color: rgba(255,255,255,.85); }
+.weather-chip .rain { color: #BFE0FF; font-size: 12px; }
