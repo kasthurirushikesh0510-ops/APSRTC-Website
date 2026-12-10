@@ -1,0 +1,14 @@
+diff a/frontend/src/styles.css b/frontend/src/styles.css	(rejected hunks)
+@@ -483,3 +483,12 @@ table.table { width: 100%; border-collapse: collapse; font-size: 14px; }
+ 
+ .points label .grow { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+ .points label b { flex: none; font-variant-numeric: tabular-nums; }
++/* weather chips on the search results header */
++.weather-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
++.weather-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18); color: #fff; font-size: 13px; line-height: 1.4; cursor: default; }
++.weather-chip svg { color: #F2B705; flex: none; }
++.weather-chip.wx-cloud svg, .weather-chip.wx-fog svg { color: #CFD8E6; }
++.weather-chip.wx-rain svg, .weather-chip.wx-drizzle svg, .weather-chip.wx-storm svg { color: #8EC5FF; }
++.weather-chip .lo { color: #CFD8E6; }
++.weather-chip .pl { color: #CFD8E6; }
++.weather-chip .rain { color: #8EC5FF; font-size: 12px; }
