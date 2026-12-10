@@ -2,6 +2,7 @@
 // in-memory network so search, seat selection, booking, tickets and tracking treat them like
 // dataset services. Each one carries `custom` so the UI can tag it "Added by admin".
 import { CUSTOM_TYPES } from './pricing.js';
+import fs from 'node:fs';
 
 const COLLECTION = 'customServices';
 let added = []; // services currently merged into the network
@@ -119,7 +120,28 @@ export const runsOn = (s, date) => !s?.custom || ((!s.custom.runsFrom || date >=
 
 // call once at startup: makes net.between include admin-added services, then loads them
 let installed = false;
+// Demo services shipped with the code (server/data/demo-services.json), so every teammate's copy
+// has them. Each is added once; if an admin deletes it, it is not added again.
+function seedDemoServices(net, db) {
+  let list = [];
+  try { list = JSON.parse(fs.readFileSync(new URL('../data/demo-services.json', import.meta.url), 'utf8')); } catch { return 0; }
+  let flags = db.get('appFlags', 'demo-services');
+  if (!flags) flags = db.insert('appFlags', { id: 'demo-services', seeded: [] });
+  let added = 0;
+  for (const d of list) {
+    if (!d?.id || flags.seeded.includes(d.id)) continue;
+    const same = db.all(COLLECTION).some((r) => r.id === d.id || String(r.serviceNumber || '').trim().toLowerCase() === String(d.serviceNumber || '').trim().toLowerCase());
+    if (!same) {
+      try { db.insert(COLLECTION, { ...d, ...prepareRecord(net, d), createdBy: 'demo data' }); added++; } catch (e) { console.warn(`Demo service ${d.id} skipped: ${e.message}`); }
+    }
+    flags.seeded.push(d.id);
+  }
+  db.update('appFlags', 'demo-services', { seeded: flags.seeded });
+  return added;
+}
+
 export function installCustomServices(net, db) {
+  seedDemoServices(net, db);
   if (!installed) {
     const datasetBetween = net.between;
     net.between = (a, b) => [...datasetBetween(a, b), ...customBetween(a, b)];
