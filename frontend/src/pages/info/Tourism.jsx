@@ -21,7 +21,7 @@ export function TourismPage() {
           <Link key={d.id} to={`/tourism/${d.id}`} className="card dest-card hover-lift">
       <div className="dest-art">
   <img
-    src={`/media/tourism/${d.id}.jpg`}
+    src={`/media/tourism/${d.id}.webp`}
     alt={d.name}
   />
 
@@ -51,7 +51,7 @@ export function TourismDetail({ id }) {
     <>
       <section style={{ position: 'relative', height: 340, overflow: 'hidden', background: 'var(--navy)' }}>
       <img
-  src={`/media/tourism/${data.id}.jpg`}
+  src={`/media/tourism/${data.id}.webp`}
   alt={data.name}
   style={{
     position: 'absolute',
