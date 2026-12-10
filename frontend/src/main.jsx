@@ -21,22 +21,24 @@ import { LangProvider } from './lib/i18n.jsx';
 import { PassengerLayout, LogisticsLayout } from './components/Layout.jsx';
 import { Spinner, Notice, ButtonLink } from './components/ui.jsx';
 import Home from './pages/passenger/Home.jsx';
+import {
+  loadBooking, loadAccount, loadLogistics, loadAdmin,
+  loadTicketStatus, loadCancel, loadTrack, loadTimetable,
+  loadGallery, loadWallet, loadGrievance, loadWomen, loadBusPass,
+  loadTourism, loadMitra, loadHelp, loadContact, loadAbout, loadLegal,
+} from './routes/loaders.js';
 
-const Booking = () => import('./pages/passenger/Booking.jsx');
-const Services = () => import('./pages/passenger/Services.jsx');
-const Info = () => import('./pages/passenger/Info.jsx');
 const named = (loader, name) => lazy(() => loader().then((m) => ({ default: m[name] })));
 const P = {
-  Search: named(Booking, 'SearchPage'), Passengers: named(Booking, 'PassengersPage'), Pay: named(Booking, 'PayPage'), Ticket: named(Booking, 'TicketPage'),
-  Status: named(Services, 'TicketStatusPage'), Cancel: named(Services, 'CancelPage'), Track: named(Services, 'TrackPage'), Timetable: named(Services, 'TimetablePage'),
-  Gallery: named(Info, 'GalleryPage'), Wallet: named(Info, 'WalletPage'), Grievance: named(Info, 'GrievancePage'), Women: named(Info, 'WomenPage'), BusPass: named(Info, 'BusPassPage'),
-  Tourism: named(Info, 'TourismPage'), TourismDetail: named(Info, 'TourismDetail'), Mitra: named(Info, 'MitraPage'), Help: named(Info, 'HelpPage'), Contact: named(Info, 'ContactPage'),
-  About: named(Info, 'AboutPage'), Legal: named(Info, 'LegalPage'),
-  Account: lazy(() => import('./pages/passenger/Account.jsx')),
+  Search: named(loadBooking, 'SearchPage'), Passengers: named(loadBooking, 'PassengersPage'), Pay: named(loadBooking, 'PayPage'), Ticket: named(loadBooking, 'TicketPage'),
+  Status: lazy(loadTicketStatus), Cancel: lazy(loadCancel), Track: lazy(loadTrack), Timetable: lazy(loadTimetable),
+  Gallery: lazy(loadGallery), Wallet: lazy(loadWallet), Grievance: lazy(loadGrievance), Women: lazy(loadWomen), BusPass: lazy(loadBusPass),
+  Tourism: named(loadTourism, 'TourismPage'), TourismDetail: named(loadTourism, 'TourismDetail'), Mitra: lazy(loadMitra), Help: lazy(loadHelp), Contact: lazy(loadContact),
+  About: lazy(loadAbout), Legal: lazy(loadLegal),
+  Account: lazy(loadAccount),
 };
-const LG = () => import('./pages/logistics/Logistics.jsx');
-const L = { Home: named(LG, 'LgHome'), Login: named(LG, 'LgLogin'), Forgot: named(LG, 'LgForgot'), Book: named(LG, 'LgBook'), Track: named(LG, 'LgTrack'), Business: named(LG, 'LgBusiness'), Enquiry: named(LG, 'LgEnquiry'), Help: named(LG, 'LgHelp') };
-const Admin = lazy(() => import('./pages/admin/Admin.jsx'));
+const L = { Home: named(loadLogistics, 'LgHome'), Login: named(loadLogistics, 'LgLogin'), Forgot: named(loadLogistics, 'LgForgot'), Book: named(loadLogistics, 'LgBook'), Track: named(loadLogistics, 'LgTrack'), Business: named(loadLogistics, 'LgBusiness'), Enquiry: named(loadLogistics, 'LgEnquiry'), Help: named(loadLogistics, 'LgHelp') };
+const Admin = lazy(loadAdmin);
 
 const routes = [
   ['/', () => <Home />], ['/search', () => <P.Search />], ['/book/passengers', () => <P.Passengers />], ['/book/pay/:pnr', (p) => <P.Pay pnr={p.pnr} />],

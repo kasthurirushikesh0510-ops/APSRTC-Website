@@ -133,8 +133,9 @@ table.table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .nav a:hover, .nav button.nav-link:hover { background: var(--navy-50); color: var(--navy); }
 .nav a.active { color: var(--red); }
 .dropdown { position: relative; }
-.dropdown-menu { position: absolute; right: 0; top: calc(100% + 8px); background: #fff; border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-lg); padding: 10px; width: 560px; display: grid; grid-template-columns: 1fr 1fr; gap: 2px; z-index: 50; }
-.dropdown-menu a { display: flex !important; align-items: flex-start !important; gap: 12px; height: auto !important; padding: 10px 12px !important; }
+.dropdown-menu { position: absolute; right: 0; top: calc(100% + 8px); background: #fff; border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-lg); padding: 10px; width: min(600px, calc(100vw - 32px)); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; z-index: 50; }
+.dropdown-menu a { display: flex !important; align-items: flex-start !important; gap: 12px; height: auto !important; padding: 10px 12px !important; white-space: normal !important; min-width: 0; }
+.dropdown-menu a > span:last-child { min-width: 0; }
 .dropdown-menu a .t { font-weight: 700; color: var(--ink); font-size: 14px; } .dropdown-menu a .d { font-size: 12.5px; color: var(--muted); font-weight: 400; }
 .dropdown-menu .ico { width: 34px; height: 34px; border-radius: 9px; background: var(--red-50); color: var(--red); display: grid; place-items: center; flex: none; }
 .ico-avatar { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; display: block; border: 1.5px solid #E5A93B; }
