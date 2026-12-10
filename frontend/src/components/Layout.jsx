@@ -3,7 +3,9 @@ import { Link, useRouter, useSession, useOutside } from '../lib/core.jsx';
 import { useLang, LANGS } from '../lib/i18n.jsx';
 import { I } from './ui.jsx';
 import { BrandMark } from './Art.jsx';
-import { MitraFab } from './widgets.jsx';
+import { MitraFab } from './MitraFab.jsx';
+import { prefetchHandlers } from '../lib/prefetch.js';
+import { loaderFor } from '../routes/loaders.js';
 
 export const MORE = [
   { to: '/wallet', k: 'wallet', d: 'Prepaid demo balance for bookings', icon: I.LuWallet },
@@ -30,8 +32,8 @@ function UtilityBar() {
         <span className="proto"><I.LuShieldCheck size={14} /> {t('proto')}</span>
         <span className="grow" />
         <a className="hide-sm" href="tel:149"><I.LuPhone size={12} /> {t('helpline')}: 149 / 0866-2570005</a>
-        <Link className="hide-sm" to="/logistics">{t('logistics')}</Link>
-        <Link className="hide-sm" to="/admin">Admin</Link>
+        <Link className="hide-sm" to="/logistics" {...prefetchHandlers(loaderFor('/logistics'))}>{t('logistics')}</Link>
+        <Link className="hide-sm" to="/admin" {...prefetchHandlers(loaderFor('/admin'))}>Admin</Link>
         <label className="row" style={{ gap: 6 }}><I.LuLanguages size={14} aria-hidden="true" /><span className="sr-only">Language</span>
           <select value={lang} onChange={(e) => setLang(e.target.value)} aria-label="Language">{LANGS.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}</select>
         </label>
@@ -56,19 +58,19 @@ function Header() {
           <BrandMark size={46} />
         </Link>
         <nav className="nav" aria-label="Main">
-          {PRIMARY.map((n) => <Link key={n.to} to={n.to}>{t(n.k)}</Link>)}
-          <Link to="/logistics">{t('logistics')}</Link>
+          {PRIMARY.map((n) => <Link key={n.to} to={n.to} {...prefetchHandlers(loaderFor(n.to))}>{t(n.k)}</Link>)}
+          <Link to="/logistics" {...prefetchHandlers(loaderFor('/logistics'))}>{t('logistics')}</Link>
           <div className="dropdown" ref={ref}>
             <button className="nav-link" aria-expanded={more} aria-haspopup="true" onClick={() => setMore(!more)}>{t('more')} <I.LuChevronDown size={15} /></button>
             {more && (
               <div className="dropdown-menu">
                 {MORE.map((m) => (
-                  <Link key={m.to} to={m.to}><span className="ico">{m.img ? <img src={m.img} alt="" className="ico-avatar" width={34} height={34} /> : <m.icon size={17} />}</span><span><div className="t">{m.label || t(m.k)}</div><div className="d">{m.d}</div></span></Link>
+                  <Link key={m.to} to={m.to} {...prefetchHandlers(loaderFor(m.to))}><span className="ico">{m.img ? <img src={m.img} alt="" className="ico-avatar" width={34} height={34} /> : <m.icon size={17} />}</span><span><div className="t">{m.label || t(m.k)}</div><div className="d">{m.d}</div></span></Link>
                 ))}
               </div>
             )}
           </div>
-          <Link to="/account" className="btn btn-navy btn-sm" style={{ marginLeft: 6, color: '#fff' }}><I.LuUser size={15} /> {user ? user.name.split(' ')[0] : t('account')}</Link>
+          <Link to="/account" className="btn btn-navy btn-sm" style={{ marginLeft: 6, color: '#fff' }} {...prefetchHandlers(loaderFor('/account'))}><I.LuUser size={15} /> {user ? user.name.split(' ')[0] : t('account')}</Link>
         </nav>
         <button className="icon-btn burger" onClick={() => setDrawer(true)} aria-label="Open menu"><I.LuMenu size={20} /></button>
       </div>

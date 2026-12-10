@@ -147,3 +147,21 @@ export function useForm(initial) {
 }
 export const req = (v, msg = 'Required') => (!v || !String(v).trim() ? msg : null);
 export const isMobile = (v) => (/^[6-9]\d{9}$/.test(v || '') ? null : 'Enter a valid 10-digit mobile number');
+
+export class ChunkErrorBoundary extends React.Component {
+  state = { err: null };
+  static getDerivedStateFromError(err) { return { err }; }
+  componentDidCatch(e) { console.error(e); }
+  retry = () => this.setState({ err: null });
+  render() {
+    if (!this.state.err) return this.props.children;
+    return (
+      <div className="card-pad">
+        <Notice tone="error" title="Failed to load component">
+          {String(this.state.err.message || this.state.err)}{' '}
+          <Button size="sm" variant="outline" onClick={this.retry}>Retry</Button>
+        </Notice>
+      </div>
+    );
+  }
+}

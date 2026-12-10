@@ -1,9 +1,46 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useApi, useRouter, Link, qs, todayIST, addDays, useTitle } from '../../lib/core.jsx';
 import { useLang } from '../../lib/i18n.jsx';
-import { I, Button, ButtonLink, Segmented, Accordion, Badge, Notice, DemoTag } from '../../components/ui.jsx';
-import { PlaceInput, RouteLine, MitraChat } from '../../components/widgets.jsx';
+import { prefetchHandlers } from '../../lib/prefetch.js';
+import { loaderFor } from '../../routes/loaders.js';
+import { I, Button, ButtonLink, Segmented, Accordion, Badge, Notice, DemoTag, Spinner, ChunkErrorBoundary } from '../../components/ui.jsx';
+import { PlaceInput, RouteLine } from '../../components/PlaceInput.jsx';
 import { Scene, BusArt } from '../../components/Art.jsx';
+
+const LazyMitraChat = lazy(() => import('../../components/MitraChat.jsx'));
+
+function InlineMitra() {
+  const ref = useRef(null);
+  const [visible, setVisible] = useState(() => typeof IntersectionObserver === 'undefined');
+  useEffect(() => {
+    if (visible) return;
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setVisible(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: '200px' }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [visible]);
+  const placeholder = <div className="card" style={{ height: 640, display: 'grid', placeItems: 'center' }}><Spinner /></div>;
+  return (
+    <div ref={ref} style={{ minHeight: 640 }}>
+      {visible ? (
+        <ChunkErrorBoundary>
+          <Suspense fallback={placeholder}>
+            <LazyMitraChat embedded />
+          </Suspense>
+        </ChunkErrorBoundary>
+      ) : placeholder}
+    </div>
+  );
+}
 
 export function SearchForm({ initial = {}, compact }) {
   const { t } = useLang();
@@ -186,7 +223,7 @@ export default function Home() {
       <div className="container search-wrap">
         <SearchForm />
         <div className="quick-tiles">
-          {tiles.map(([to, l, Ico]) => <Link key={to} to={to} className="tile hover-lift"><span className="ico"><Ico size={18} /></span><span className="t">{l}</span></Link>)}
+          {tiles.map(([to, l, Ico]) => <Link key={to} to={to} className="tile hover-lift" {...prefetchHandlers(loaderFor(to))}><span className="ico"><Ico size={18} /></span><span className="t">{l}</span></Link>)}
         </div>
       </div>
 
@@ -268,15 +305,15 @@ export default function Home() {
             <h2>Every service, every stop — searchable</h2>
             <p className="muted">Search city and long-distance timetables by origin, destination, category and time, then follow any service along its route on the map.</p>
             <div className="grid g2 mt" style={{ gap: 12 }}>
-              <Link to="/timetable" className="tile hover-lift"><span className="ico"><I.LuCalendarDays size={18} /></span><span className="t">City & long-distance timetable</span><span className="d">{net ? `${net.cityServices.toLocaleString('en-IN')} city · ${(net.services - net.cityServices).toLocaleString('en-IN')} intercity services` : '…'}</span></Link>
-              <Link to="/track" className="tile hover-lift"><span className="ico"><I.LuNavigation size={18} /></span><span className="t">Track a service</span><span className="d">By service number or route · <DemoTag>Simulated</DemoTag></span></Link>
+              <Link to="/timetable" className="tile hover-lift" {...prefetchHandlers(loaderFor('/timetable'))}><span className="ico"><I.LuCalendarDays size={18} /></span><span className="t">City & long-distance timetable</span><span className="d">{net ? `${net.cityServices.toLocaleString('en-IN')} city · ${(net.services - net.cityServices).toLocaleString('en-IN')} intercity services` : '…'}</span></Link>
+              <Link to="/track" className="tile hover-lift" {...prefetchHandlers(loaderFor('/track'))}><span className="ico"><I.LuNavigation size={18} /></span><span className="t">Track a service</span><span className="d">By service number or route · <DemoTag>Simulated</DemoTag></span></Link>
             </div>
             <div className="card mt-lg" style={{ padding: '28px 20px 10px', background: '#FFF3E6' }}><BusArt /></div>
           </div>
           <div>
             <span className="kicker">{t('mitra')}</span>
             <h2 className="mb">Ask in English, తెలుగు or हिन्दी</h2>
-            <MitraChat embedded />
+            <InlineMitra />
           </div>
         </div>
       </section>
