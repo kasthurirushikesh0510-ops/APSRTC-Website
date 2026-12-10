@@ -326,7 +326,13 @@ table.table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .seat.ladies[disabled] { background: #F5E9EF; border-color: #EBD3DF; color: #C9A5B8; }
 .legend i.lady { background: #FDF2F8; border-color: #F472B6; }
 .badge.pink { background: #FDF2F8; color: #9D174D; }
-.seat-panel > :first-child { max-width: 290px; }
+.seat-panel .seat-col { max-width: 300px; }
+.bus-photos { grid-column: 1 / -1; background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+.bus-photos .segmented button[disabled] { opacity: .45; cursor: not-allowed; }
+.bus-photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin-top: 12px; }
+.bus-photo-grid button { padding: 0; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--navy-50); cursor: zoom-in; text-align: left; }
+.bus-photo-grid img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+.bus-photo-grid span { display: block; padding: 6px 8px; font-size: 12px; color: var(--muted); text-transform: capitalize; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* booking steps */
 .steps { display: flex; gap: 0; counter-reset: s; margin-bottom: 22px; flex-wrap: wrap; }
@@ -404,7 +410,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .gallery-item { break-inside: avoid; margin-bottom: 16px; border-radius: 12px; overflow: hidden; background: #fff; border: 1px solid var(--border); cursor: zoom-in; display: block; width: 100%; padding: 0; text-align: left; }
 .gallery-item .cap { padding: 10px 12px; font-size: 13.5px; }
 .lightbox { position: fixed; inset: 0; background: rgba(6, 14, 26, .9); z-index: 100; display: grid; place-items: center; padding: 24px; }
-.lightbox .inner { max-width: 1000px; width: 100%; } .lightbox .inner > div, .lightbox img { max-height: 78vh; margin: 0 auto; border-radius: 10px; }
+.lightbox .inner { max-width: 1000px; width: 100%; } .lightbox .inner > div, .lightbox img { max-height: 78vh; margin: 0 auto; border-radius: 10px; } .lightbox img { display: block; max-width: 100%; object-fit: contain; }
 .lightbox .cap { color: #fff; text-align: center; margin-top: 12px; }
 .lightbox .close { position: absolute; top: 16px; right: 16px; }
 

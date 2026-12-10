@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { api, useApi, useRouter, useSession, useToast, Link, qs, money, dur, todayIST, addDays, fmtDate, weekday, useTitle } from '../../lib/core.jsx';
 import { I, Button, ButtonLink, Badge, Notice, Spinner, Empty, Steps, DemoTag, Input, Select, PageHero, StatusBadge } from '../../components/ui.jsx';
 import { SeatMap, Ticket } from '../../components/widgets.jsx';
@@ -143,13 +144,18 @@ function SeatPanel({ r, date, pax, onContinue }) {
   const [sel, setSel] = useState([]);
   const { data, loading, error } = useApi('/api/seatmap?' + qs({ serviceId: r.serviceId, date, fromSeq, toSeq }));
   useEffect(() => setSel([]), [fromSeq, toSeq]);
+  const [showPhotos, setShowPhotos] = useState(false);
   if (error) return <div className="seat-panel"><Notice tone="error">{error.message}</Notice></div>;
   if (!data) return <div className="seat-panel"><Spinner /></div>;
   const fare = data.leg.baseFare;
   return (
     <div className="seat-panel fade-in">
-      <div>
-        <h4>Select {pax} seat{pax > 1 ? 's' : ''}</h4>
+      {data.busPhotos?.count > 0 && showPhotos && <BusPhotos photos={data.busPhotos} title={r.typeLabel} onClose={() => setShowPhotos(false)} />}
+      <div className="seat-col">
+        <div className="row between" style={{ gap: 8, marginBottom: 8 }}>
+          <h4 className="mb0">Select {pax} seat{pax > 1 ? 's' : ''}</h4>
+          {data.busPhotos?.count > 0 && <Button size="sm" variant={showPhotos ? 'navy' : 'outline'} onClick={() => setShowPhotos(!showPhotos)} aria-expanded={showPhotos}><I.LuImage size={14} /> {showPhotos ? 'Hide bus images' : 'Show bus images'}</Button>}
+        </div>
         <SeatMap layout={data.seats.layout} booked={data.seats.booked} selected={sel} max={pax} ladies={data.seats.ladies} onToggle={(n) => setSel((s) => (s.includes(n) ? s.filter((x) => x !== n) : [...s, n]))} />
         {sel.some((n) => data.seats.ladies?.includes(n)) && <div className="notice mt" style={{ background: '#FDF2F8', borderColor: '#FBCFE8', color: '#9D174D', padding: '10px 12px', fontSize: 13 }}><I.LuInfo size={16} /><span>Seat {sel.filter((n) => data.seats.ladies.includes(n)).join(', ')} is reserved for women — a female passenger must travel in it.</span></div>}
         <div className="xs muted mt">Seat occupancy is simulated for demonstration.</div>
@@ -168,6 +174,48 @@ function SeatPanel({ r, date, pax, onContinue }) {
           {sel.length !== pax ? `Select ${pax - sel.length} more seat${pax - sel.length > 1 ? 's' : ''}` : 'Continue'} <I.LuArrowRight size={16} />
         </Button>
       </div>
+    </div>
+  );
+}
+
+// bus interior / exterior photos (shown only when the passenger asks)
+function BusPhotos({ photos, title, onClose }) {
+  const [view, setView] = useState(photos.interior.length ? 'interior' : 'exterior');
+  const [open, setOpen] = useState(null);
+  const list = photos[view];
+  useEffect(() => {
+    if (open == null) return;
+    const k = (e) => { if (e.key === 'Escape') setOpen(null); if (e.key === 'ArrowRight') setOpen((i) => (i + 1) % list.length); if (e.key === 'ArrowLeft') setOpen((i) => (i - 1 + list.length) % list.length); };
+    addEventListener('keydown', k); return () => removeEventListener('keydown', k);
+  }, [open, list.length]);
+  return (
+    <div className="bus-photos fade-in">
+      <div className="row between wrap" style={{ gap: 10 }}>
+        <div><h4 className="mb0">{title} — bus images</h4><div className="xs muted">Representative photos of this bus type · © the photographers credited on each image</div></div>
+        <div className="row" style={{ gap: 8 }}>
+          <div className="segmented" role="tablist">
+            {['interior', 'exterior'].map((v) => <button key={v} type="button" role="tab" aria-selected={view === v} className={view === v ? 'on' : ''} disabled={!photos[v].length} onClick={() => { setView(v); setOpen(null); }}>{v === 'interior' ? 'Interior' : 'Exterior'} ({photos[v].length})</button>)}
+          </div>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Hide bus images"><I.LuX size={16} /></button>
+        </div>
+      </div>
+      <div className="bus-photo-grid">
+        {list.map((p, i) => <button key={p.src} type="button" onClick={() => setOpen(i)} aria-label={`Open ${view} photo ${i + 1}`}><img src={p.src} alt={`${title} ${view}: ${p.name}`} loading="lazy" /><span>{p.name}</span></button>)}
+      </div>
+      {open != null && list[open] && createPortal(
+        <div className="lightbox" onClick={() => setOpen(null)} role="dialog" aria-label={`${view} photo`}>
+          <button className="icon-btn close" onClick={() => setOpen(null)} aria-label="Close"><I.LuX size={18} /></button>
+          <div className="inner" onClick={(e) => e.stopPropagation()}>
+            <img src={list[open].src} alt={list[open].name} />
+            <div className="cap row" style={{ justifyContent: 'center', gap: 14 }}>
+              {list.length > 1 && <button className="icon-btn" onClick={() => setOpen((open - 1 + list.length) % list.length)} aria-label="Previous photo"><I.LuChevronLeft size={18} /></button>}
+              <span>{view === 'interior' ? 'Interior' : 'Exterior'} · {list[open].name} · {open + 1} / {list.length}</span>
+              {list.length > 1 && <button className="icon-btn" onClick={() => setOpen((open + 1) % list.length)} aria-label="Next photo"><I.LuChevronRight size={18} /></button>}
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
     </div>
   );
 }
