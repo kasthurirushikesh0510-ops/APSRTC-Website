@@ -9,6 +9,7 @@ const FOLDERS = {
   'INDRA AC': 'indra',
   'PALLEVELUGU': 'pallevelugu', 'ULTRA PALLEVELUGU': 'ultra-pallevelugu',
   'STAR LINER': 'star-liner',
+  'METRO EXPRESS': 'metro-express',
   'NIGHT RIDER': 'night-rider',
   'DOLPHIN CRUISE MULTIAXLE': 'dolphin-cruise', 'DOLPHIN CRUISE': 'dolphin-cruise',
   'VENNELA AC SLEEPER': 'vennela',
