@@ -3,7 +3,7 @@ import { check, rules as R } from '../lib/validate.js';
 import { hashPassword, verifyPassword, passwordProblem, startSession, endSession, requirePassenger } from '../lib/auth.js';
 import { rateLimit } from '../lib/security.js';
 import { digits } from '../lib/util.js';
-import { quote, fareFactor } from '../services/pricing.js';
+import { quote, fareDetails } from '../services/pricing.js';
 import { publicBooking } from '../services/booking.js';
 import { busPhotos } from '../lib/busphotos.js';
 import { fileURLToPath } from 'node:url';
@@ -115,13 +115,25 @@ export function passengerRoutes(app, ctx) {
     const legs = (req.body.legs || []).slice(0, 2).map((L, k) => ({ ...engine.legInfo(L), seats: (L.seats || []).map(Number), role: k ? 'return' : 'onward' }));
     if (!legs.length) throw new HttpError(422, 'No journey selected');
     const settings = getSettings();
-    const factors = (req.body.ages || []).map((a) => fareFactor(settings, a));
-    res.json({ legs: legs.map(({ layout, ...l }) => l), quote: quote(settings, legs.map((L) => ({ baseFare: L.baseFare, seats: L.seats, role: L.role, factors }))) });
+    const ages = Array.isArray(req.body.passengers) ? req.body.passengers.map((p) => p?.age) : (req.body.ages || []);
+    const hasVer = Array.isArray(req.body.passengers) || Array.isArray(req.body.verified);
+    const verList = Array.isArray(req.body.passengers) ? req.body.passengers.map((p) => Boolean(p?.idVerified)) : (req.body.verified || []);
+    const details = ages.map((a, i) => fareDetails(settings, a, hasVer ? Boolean(verList[i]) : undefined));
+    const factors = details.map((d) => d.factor);
+    const fareTypes = details.map((d) => d.fareType);
+    res.json({ legs: legs.map(({ layout, ...l }) => l), quote: quote(settings, legs.map((L) => ({ baseFare: L.baseFare, seats: L.seats, role: L.role, factors, fareTypes }))) });
   });
   app.post('/api/bookings', rateLimit({ name: 'book', windowMs: 60000, max: 20 }), (req, res) => {
     const c = check(req.body.contact || {}, { mobile: R.mobile({ required: true }), email: R.email() });
     const passengers = (req.body.passengers || []).map((p, i) => {
-      try { return check(p, { name: R.name({ required: true }), age: R.int({ required: true, min: 1, max: 110 }), gender: R.oneOf(['F', 'M', 'O'], { required: true }) }); }
+      try {
+        return check(p, {
+          name: R.name({ required: true }), age: R.int({ required: true, min: 1, max: 110 }), gender: R.oneOf(['F', 'M', 'O'], { required: true }),
+          idType: R.oneOf(['Aadhaar', 'PAN', 'Voter ID', 'Senior Citizen ID Card', 'Passport', 'Ration Card']),
+          idNumber: R.str({ max: 40 }),
+          idVerified: R.bool(),
+        });
+      }
       catch (e) { throw new HttpError(422, `Passenger ${i + 1}: ${Object.values(e.details || {})[0] || e.message}`, { ['passenger' + i]: e.details }); }
     });
     const b = engine.createBooking({ legs: req.body.legs, passengers, contact: c, user: req.user, infants: Array.isArray(req.body.infants) ? req.body.infants.slice(0, 6) : [] });
