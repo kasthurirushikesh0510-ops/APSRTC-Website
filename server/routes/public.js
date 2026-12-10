@@ -8,6 +8,7 @@ import { publicShipment } from '../services/cargo.js';
 import { GRIEVANCE_TYPES } from '../seed.js';
 import { mitraTTS } from '../services/mitra-tts.js';
 import { placeCoords, forecastFor, weatherEnabled } from '../services/weather.js';
+import { runsOn } from '../services/customservices.js';
 
 export function publicRoutes(app, ctx) {
   const { db, net, getSettings, engine, mitra, audit } = ctx;
@@ -49,7 +50,7 @@ export function publicRoutes(app, ctx) {
     if (fp === tp) throw new HttpError(422, 'From and To must be different');
     const settings = getSettings();
     const today = nowIST();
-    const results = net.between(fp, tp).filter((x) => x.s.type !== 'PARKING').map(({ s, i, j }) => {
+    const results = net.between(fp, tp).filter((x) => x.s.type !== 'PARKING' && runsOn(x.s, q.date)).map(({ s, i, j }) => {
       const km = net.cumKm(s);
       const dist = km[j] - km[i];
       const reservable = isReservable(settings, s.type);
@@ -67,6 +68,7 @@ export function publicRoutes(app, ctx) {
         stopsBetween: j - i - 1, distanceKm: Math.round(dist),
         fare: reservable ? farePerSeat(settings, s.type, dist) : null, reservable, seatsAvailable: available, totalSeats: reservable ? layout.total : null, layout: layout.label,
         typicalDelayMin: s.delays?.[i] ?? null,
+        adminAdded: !!s.custom,
         departed: q.date === today.date && dep < today.minutes + 15,
       };
     }).sort((a, b) => a.departMin - b.departMin);

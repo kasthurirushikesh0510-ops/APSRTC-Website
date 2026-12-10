@@ -9,6 +9,7 @@ import { CARGO_STATUSES, statusLabel, newAWB } from '../services/cargo.js';
 import { cargoQuote, mergeSettings, DEFAULT_SETTINGS } from '../services/pricing.js';
 import { GRIEVANCE_TYPES } from '../seed.js';
 import { CITY_TYPES } from '../services/network.js';
+import { prepareRecord, syncCustomServices } from '../services/customservices.js';
 
 const ALL = ['super_admin', 'operations', 'support', 'logistics', 'content'];
 export const ROLES = {
@@ -58,6 +59,11 @@ const M = [
   { key: 'schedules', label: 'Schedules (bus assignment)', group: 'Fleet & network', icon: 'calendar', collection: 'schedules', access: { super_admin: 'rw', operations: 'rw' }, crud: true,
     columns: ['serviceNumber', 'route', 'departure', 'busRegNo', 'effectiveFrom', 'status'], search: ['serviceNumber', 'busRegNo', 'route'],
     fields: [F('serviceNumber', 'Service number', 'text', { required: true }), F('route', 'Route'), F('departure', 'Departure (HH:MM)'), F('busRegNo', 'Bus registration', 'text', { required: true }), F('effectiveFrom', 'Effective from', 'date'), F('status', 'Status', 'select', { options: ['Planned (sample)', 'Active', 'Suspended'] })] },
+  { key: 'custom-services', label: 'Services (admin-added)', group: 'Fleet & network', icon: 'route', collection: 'customServices', access: { super_admin: 'rw', operations: 'rw' }, crud: true,
+    columns: ['serviceNumber', 'type', 'routeLabel', 'depart', 'arrive', 'runsFrom', 'runsUntil', 'active'], search: ['serviceNumber', 'routeLabel', 'type'],
+    fields: [F('serviceNumber', 'Service number', 'text', { required: true }), F('type', 'Bus type', 'select', { options: [], required: true }), F('depot', 'Depot'),
+      F('stops', 'Stops in order with departure time - one per line, e.g. "Vijayawada, 21:00"', 'list', { required: true, hint: 'Use place names as they appear in passenger search. Times after midnight roll over to the next day.', placeholder: 'Vijayawada, 21:00\nRajamahendravaram, 00:45\nVisakhapatnam, 05:30' }),
+      F('runsFrom', 'Runs from', 'date'), F('runsUntil', 'Runs until', 'date'), F('farePerKm', 'Fare per km (Rs, demo) - only for bus types without a demo rate', 'number'), F('active', 'Active (shown in passenger search)', 'bool')] },
   { key: 'service-alerts', label: 'Service status alerts', group: 'Fleet & network', icon: 'alert', collection: 'serviceAlerts', access: { super_admin: 'rw', operations: 'rw' }, crud: true,
     columns: ['serviceNumber', 'date', 'status', 'message', 'createdAt'], search: ['serviceNumber'],
     fields: [F('serviceNumber', 'Service number', 'text', { required: true }), F('date', 'Date', 'date', { required: true }), F('status', 'Status', 'select', { options: ['Delayed', 'Cancelled', 'Diverted'], required: true }), F('message', 'Message for passengers', 'textarea')] },
@@ -111,6 +117,39 @@ export function adminRoutes(app, ctx) {
   const { db, net, getSettings, audit, uploadsDir } = ctx;
   const A = '/api/admin';
   const act = (req, action, target, detail) => audit('staff:' + req.staff.email, action, target, detail, req.ip);
+
+  // Services (admin-added): bus type choices, checks before saving, live refresh of the network
+  const svcTypeOptions = () => {
+    const out = [...BUS_TYPES];
+    for (const c of db.all('categories')) {
+      if ((c.datasetTypes || []).some((t) => BUS_TYPES.includes(t))) continue;
+      const n = String(c.name || '').trim().toUpperCase();
+      if (n && !out.includes(n)) out.push(n);
+    }
+    return out;
+  };
+  const svcTypeField = M.find((m) => m.key === 'custom-services').fields.find((f) => f.key === 'type');
+  Object.defineProperty(svcTypeField, 'options', { get: svcTypeOptions, enumerable: true, configurable: true });
+  const prepCustom = (data, existing) => {
+    if (data.active === undefined && !existing) data.active = true;
+    try { Object.assign(data, prepareRecord(net, { ...existing, ...data })); } catch (e) { throw new HttpError(422, e.message, { stops: e.message }); }
+  };
+  const afterCustom = (m) => { if (m.key === 'custom-services') syncCustomServices(net, db); };
+
+
+  // Bus "Category" choices = dataset bus types + any category on the Bus categories page that is not one of them
+  // (e.g. Vennela AC Sleeper, Dolphin Cruise, or categories added by admins). Read live, so new categories show up at once.
+  const busTypeOptions = () => {
+    const out = [...BUS_TYPES];
+    for (const c of db.all('categories')) {
+      if ((c.datasetTypes || []).some((t) => BUS_TYPES.includes(t))) continue;
+      const n = String(c.name || '').trim().toUpperCase();
+      if (n && !out.includes(n)) out.push(n);
+    }
+    return out;
+  };
+  const busTypeField = M.find((m) => m.key === 'buses')?.fields?.find((f) => f.key === 'type');
+  if (busTypeField) Object.defineProperty(busTypeField, 'options', { get: busTypeOptions, enumerable: true, configurable: true });
 
   // ---------- auth ----------
   app.post(A + '/auth/login', rateLimit({ name: 'admauth', windowMs: 15 * 60000, max: 15 }), (req, res) => {
@@ -238,9 +277,11 @@ export function adminRoutes(app, ctx) {
     const m = MOD.get(req.params.key);
     if (!m?.crud || !can(req.staff, m.key, 'rw')) throw new HttpError(403, 'Not permitted');
     const data = clean(m, req.body, true);
+    if (m.key === 'custom-services') prepCustom(data, null);
     if (m.key === 'roles' && db.findOne('staff', (s) => s.email === data.email)) throw new HttpError(409, 'Email already exists');
     if (m.key === 'businesses') { if (db.findOne('cargoBusinesses', (s) => s.loginId === data.loginId)) throw new HttpError(409, 'Business ID already exists'); data.passwordHash = hashPassword(rid('', 12) + '1a'); }
     const rec = db.insert(m.collection, { ...data, createdBy: req.staff.email });
+    afterCustom(m);
     act(req, 'create', m.key, rec.id);
     res.status(201).json(shape(m, rec, req.staff));
   });
@@ -249,8 +290,10 @@ export function adminRoutes(app, ctx) {
     if (!m?.collection || !m.fields || !can(req.staff, m.key, 'rw')) throw new HttpError(403, 'Not permitted');
     if (!db.get(m.collection, req.params.id)) throw new HttpError(404, 'Record not found');
     const data = clean(m, req.body, false);
+    if (m.key === 'custom-services') prepCustom(data, db.get(m.collection, req.params.id));
     if (m.key === 'roles' && req.params.id === req.staff.id && data.role && data.role !== 'super_admin') throw new HttpError(422, 'You cannot remove your own super administrator role');
     const rec = db.update(m.collection, req.params.id, { ...data, updatedBy: req.staff.email });
+    afterCustom(m);
     act(req, 'update', m.key, rec.id, Object.keys(data).filter((k) => k !== 'passwordHash').join(','));
     res.json(shape(m, rec, req.staff));
   });
@@ -259,6 +302,7 @@ export function adminRoutes(app, ctx) {
     if (!m?.crud || !can(req.staff, m.key, 'rw')) throw new HttpError(403, 'Not permitted');
     if (m.key === 'roles' && req.params.id === req.staff.id) throw new HttpError(422, 'You cannot delete your own account');
     if (!db.remove(m.collection, req.params.id)) throw new HttpError(404, 'Record not found');
+    afterCustom(m);
     act(req, 'delete', m.key, req.params.id);
     res.json({ ok: true });
   });

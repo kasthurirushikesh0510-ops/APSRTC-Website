@@ -2,6 +2,7 @@
 import { HttpError } from '../lib/app.js';
 import { rid, digits, hhmm, addDays, nowIST, istToDate, titleCase } from '../lib/util.js';
 import { seatLayout, simulatedBooked, farePerSeat, isReservable, quote, cancellationQuote, ladiesSeatsFor, isSenior, fareDetails } from './pricing.js';
+import { runsOn } from './customservices.js';
 
 export function makeBookingEngine({ db, net, settings: getSettings, audit, notify }) {
   const ACTIVE = new Set(['CONFIRMED', 'PARTIALLY_CANCELLED', 'PENDING_PAYMENT']);
@@ -26,7 +27,7 @@ export function makeBookingEngine({ db, net, settings: getSettings, audit, notif
       departure: departure.toISOString(), arrival: arrival.toISOString(),
       arrivalDate: new Date(arrival.getTime() + 330 * 60000).toISOString().slice(0, 10),
       durationMin: arrMin - depMin, distanceKm: Math.round(distance),
-      baseFare: farePerSeat(settings, s.type, distance), reservable: isReservable(settings, s.type),
+      baseFare: farePerSeat(settings, s.type, distance), reservable: isReservable(settings, s.type) && runsOn(s, date),
       layout: seatLayout(s.type),
     };
   }

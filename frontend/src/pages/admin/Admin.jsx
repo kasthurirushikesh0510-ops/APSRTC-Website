@@ -382,7 +382,7 @@ function EditModal({ mod, row, onClose, onSaved }) {
       <div className="form-grid">
         {(mod.fields || []).map((f) => f.type === 'bool' ? <label key={f.key} className="check full"><input type="checkbox" checked={!!v[f.key]} onChange={(e) => setV({ ...v, [f.key]: e.target.checked })} /> {f.label}</label>
           : f.type === 'select' ? <Select key={f.key} label={f.label} value={v[f.key]} onChange={(e) => setV({ ...v, [f.key]: e.target.value })} placeholder="Select" options={f.options} />
-          : <Input key={f.key} label={f.label + (f.required ? ' *' : '')} type={f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : f.type === 'password' ? 'password' : 'text'} textarea={f.type === 'textarea' || f.type === 'list'} fieldClass={f.type === 'textarea' || f.type === 'list' ? 'full' : ''} value={v[f.key]} onChange={(e) => setV({ ...v, [f.key]: e.target.value })} autoComplete={f.type === 'password' ? 'new-password' : undefined} />)}
+          : <Input key={f.key} label={f.label + (f.required ? ' *' : '')} type={f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : f.type === 'password' ? 'password' : 'text'} textarea={f.type === 'textarea' || f.type === 'list'} fieldClass={f.type === 'textarea' || f.type === 'list' ? 'full' : ''} value={v[f.key]} onChange={(e) => setV({ ...v, [f.key]: e.target.value })} autoComplete={f.type === 'password' ? 'new-password' : undefined} hint={f.hint} placeholder={f.placeholder} rows={f.type === 'list' ? 5 : undefined} />)}
       </div>
     </Modal>
   );

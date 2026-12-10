@@ -549,3 +549,12 @@ table.table { width: 100%; border-collapse: collapse; font-size: 14px; }
   .pax-verify-grid, .pax-verify-grid.child { grid-template-columns: 1fr; }
   .verify-check { height: auto; padding: 10px 12px; }
 }
+/* admin-added services tag on search results */
+.bus-name .badge.admin-added { margin-left: 8px; vertical-align: 2px; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #FFF4D6; color: #7A5200; border: 1px solid #F2D27A; }
+/* sleeper coaches: lower + upper deck, 2+1 berths */
+.decks { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
+.deck-name { font-size: 12px; font-weight: 700; color: var(--navy); margin-bottom: 6px; }
+.seat.berth { width: 40px; height: 74px; border-radius: 8px; }
+.seat.berth::after { left: 7px; right: 7px; top: 6px; bottom: auto; height: 9px; border-radius: 4px; }
+.seat-panel .seat-col:has(.decks) { max-width: none; }
+@media (max-width: 640px) { .seat.berth { width: 36px; height: 66px; } }
