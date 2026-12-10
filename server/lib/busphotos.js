@@ -7,6 +7,7 @@ import path from 'node:path';
 const FOLDERS = {
   'AMARAVATHI MULTIAXLE AC': 'amaravathi',
   'INDRA AC': 'indra',
+  'PALLEVELUGU': 'pallevelugu', 'ULTRA PALLEVELUGU': 'pallevelugu',
   'STAR LINER': 'star-liner',
   'VENNELA AC SLEEPER': 'vennela',
   'VENNELA SLEEPER AC 2+1': 'vennela',
