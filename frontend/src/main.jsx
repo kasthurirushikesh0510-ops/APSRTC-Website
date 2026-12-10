@@ -17,26 +17,28 @@ import '@fontsource/noto-sans-devanagari/devanagari-700.css';
 import 'leaflet/dist/leaflet.css';
 import './styles.css';
 import { RouterProvider, SessionProvider, ToastProvider, useRouter, match } from './lib/core.jsx';
-import { LangProvider } from './lib/i18n.jsx';
+import { LangProvider, useLang } from './lib/i18n.jsx';
 import { PassengerLayout, LogisticsLayout } from './components/Layout.jsx';
 import { Spinner, Notice, ButtonLink } from './components/ui.jsx';
 import Home from './pages/passenger/Home.jsx';
+import {
+  loadBooking, loadAccount, loadLogistics, loadAdmin,
+  loadTicketStatus, loadCancel, loadTrack, loadTimetable,
+  loadGallery, loadWallet, loadGrievance, loadWomen, loadBusPass,
+  loadTourism, loadMitra, loadHelp, loadContact, loadAbout, loadLegal,
+} from './routes/loaders.js';
 
-const Booking = () => import('./pages/passenger/Booking.jsx');
-const Services = () => import('./pages/passenger/Services.jsx');
-const Info = () => import('./pages/passenger/Info.jsx');
 const named = (loader, name) => lazy(() => loader().then((m) => ({ default: m[name] })));
 const P = {
-  Search: named(Booking, 'SearchPage'), Passengers: named(Booking, 'PassengersPage'), Pay: named(Booking, 'PayPage'), Ticket: named(Booking, 'TicketPage'),
-  Status: named(Services, 'TicketStatusPage'), Cancel: named(Services, 'CancelPage'), Track: named(Services, 'TrackPage'), Timetable: named(Services, 'TimetablePage'),
-  Gallery: named(Info, 'GalleryPage'), Wallet: named(Info, 'WalletPage'), Grievance: named(Info, 'GrievancePage'), Women: named(Info, 'WomenPage'), BusPass: named(Info, 'BusPassPage'),
-  Tourism: named(Info, 'TourismPage'), TourismDetail: named(Info, 'TourismDetail'), Mitra: named(Info, 'MitraPage'), Help: named(Info, 'HelpPage'), Contact: named(Info, 'ContactPage'),
-  About: named(Info, 'AboutPage'), Legal: named(Info, 'LegalPage'),
-  Account: lazy(() => import('./pages/passenger/Account.jsx')),
+  Search: named(loadBooking, 'SearchPage'), Passengers: named(loadBooking, 'PassengersPage'), Pay: named(loadBooking, 'PayPage'), Ticket: named(loadBooking, 'TicketPage'),
+  Status: lazy(loadTicketStatus), Cancel: lazy(loadCancel), Track: lazy(loadTrack), Timetable: lazy(loadTimetable),
+  Gallery: lazy(loadGallery), Wallet: lazy(loadWallet), Grievance: lazy(loadGrievance), Women: lazy(loadWomen), BusPass: lazy(loadBusPass),
+  Tourism: named(loadTourism, 'TourismPage'), TourismDetail: named(loadTourism, 'TourismDetail'), Mitra: lazy(loadMitra), Help: lazy(loadHelp), Contact: lazy(loadContact),
+  About: lazy(loadAbout), Legal: lazy(loadLegal),
+  Account: lazy(loadAccount),
 };
-const LG = () => import('./pages/logistics/Logistics.jsx');
-const L = { Home: named(LG, 'LgHome'), Login: named(LG, 'LgLogin'), Forgot: named(LG, 'LgForgot'), Book: named(LG, 'LgBook'), Track: named(LG, 'LgTrack'), Business: named(LG, 'LgBusiness'), Enquiry: named(LG, 'LgEnquiry'), Help: named(LG, 'LgHelp') };
-const Admin = lazy(() => import('./pages/admin/Admin.jsx'));
+const L = { Home: named(loadLogistics, 'LgHome'), Login: named(loadLogistics, 'LgLogin'), Forgot: named(loadLogistics, 'LgForgot'), Book: named(loadLogistics, 'LgBook'), Track: named(loadLogistics, 'LgTrack'), Business: named(loadLogistics, 'LgBusiness'), Enquiry: named(loadLogistics, 'LgEnquiry'), Help: named(loadLogistics, 'LgHelp') };
+const Admin = lazy(loadAdmin);
 
 const routes = [
   ['/', () => <Home />], ['/search', () => <P.Search />], ['/book/passengers', () => <P.Passengers />], ['/book/pay/:pnr', (p) => <P.Pay pnr={p.pnr} />],
@@ -48,11 +50,16 @@ const routes = [
 ];
 const lgRoutes = [['/logistics', L.Home], ['/logistics/login', L.Login], ['/logistics/forgot', L.Forgot], ['/logistics/book', L.Book], ['/logistics/track', L.Track], ['/logistics/business', L.Business], ['/logistics/enquiry', L.Enquiry], ['/logistics/help', L.Help]];
 
+function BoundaryFallback({ err }) {
+  const { t } = useLang();
+  return <div className="container page-body"><Notice tone="error" title={t('failedLoadPage')}>{String(err.message || err)} <ButtonLink to="/" size="sm" variant="outline">{t('home')}</ButtonLink></Notice></div>;
+}
+
 class Boundary extends Component {
   state = { err: null };
   static getDerivedStateFromError(err) { return { err }; }
   componentDidCatch(e) { console.error(e); }
-  render() { return this.state.err ? <div className="container page-body"><Notice tone="error" title="This page failed to load">{String(this.state.err.message || this.state.err)} <ButtonLink to="/" size="sm" variant="outline">Home</ButtonLink></Notice></div> : this.props.children; }
+  render() { return this.state.err ? <BoundaryFallback err={this.state.err} /> : this.props.children; }
 }
 
 function App() {
@@ -67,7 +74,10 @@ function App() {
   for (const [pat, render] of routes) { const m = match(pat, path); if (m) { el = render(m); break; } }
   return <PassengerLayout><Boundary key={path}><Suspense fallback={<Spinner />}>{el || <NotFound />}</Suspense></Boundary></PassengerLayout>;
 }
-const NotFound = () => <div className="container page-body center"><h1>Page not found</h1><p className="muted">The page you requested could not be found.</p><ButtonLink to="/">Go home</ButtonLink></div>;
+const NotFound = () => {
+  const { t } = useLang();
+  return <div className="container page-body center"><h1>{t('notFoundTitle')}</h1><p className="muted">{t('notFoundText')}</p><ButtonLink to="/">{t('goHome')}</ButtonLink></div>;
+};
 
 createRoot(document.getElementById('root')).render(
   <LangProvider><RouterProvider><SessionProvider><ToastProvider><App /></ToastProvider></SessionProvider></RouterProvider></LangProvider>

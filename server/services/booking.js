@@ -1,7 +1,11 @@
 // Booking engine: legs, seat maps, holds, payment simulation, cancellation & refunds.
 import { HttpError } from '../lib/app.js';
 import { rid, digits, hhmm, addDays, nowIST, istToDate, titleCase } from '../lib/util.js';
+<<<<<<< HEAD
 import { seatLayout, simulatedBooked, farePerSeat, isReservable, quote, cancellationQuote, ladiesSeatsFor, isSenior, fareFactor } from './pricing.js';
+=======
+import { seatLayout, simulatedBooked, farePerSeat, isReservable, quote, cancellationQuote, ladiesSeatsFor, isSenior, fareDetails } from './pricing.js';
+>>>>>>> e26480fb49b646cd03bdcf5f146efb60b5cb981b
 import { runsOn } from './customservices.js';
 
 export function makeBookingEngine({ db, net, settings: getSettings, audit, notify }) {
@@ -103,14 +107,30 @@ export function makeBookingEngine({ db, net, settings: getSettings, audit, notif
       return { ...rest, role: k === 0 ? 'onward' : 'return', seats, ladiesSeats: seats.filter((x) => ladies.includes(x)) };
     });
     if (built.length === 2 && built[1].departure <= built[0].arrival) throw new HttpError(422, 'Return journey must depart after the onward journey arrives');
-    const factors = passengers.map((p) => fareFactor(settings, p.age));
-    const fare = quote(settings, built.map((L) => ({ baseFare: L.baseFare, seats: L.seats, role: L.role, factors })));
+    const maskId = (s) => { const t = String(s || '').trim(); return t.length > 4 ? 'X'.repeat(Math.max(4, t.length - 4)) + t.slice(-4) : t; };
+    const details = passengers.map((p) => {
+      const hasVer = p.idVerified !== undefined;
+      const isVer = p.idVerified === true && Boolean(p.idNumber?.trim()) && (!isSenior(settings, p.age) || Boolean(p.idType));
+      return fareDetails(settings, p.age, hasVer ? isVer : undefined);
+    });
+    const factors = details.map((d) => d.factor);
+    const fareTypes = details.map((d) => d.fareType);
+    const fare = quote(settings, built.map((L) => ({ baseFare: L.baseFare, seats: L.seats, role: L.role, factors, fareTypes })));
     built.forEach((L, k) => { L.seatFares = fare.legs[k].seatFares; L.discountPerSeat = fare.legs[k].discount ? Math.round(fare.legs[k].discount / L.seats.length) : 0; });
     const b = db.insert('bookings', {
       pnr: newPNR(), status: 'PENDING_PAYMENT', demo: true,
       userId: user?.id || null, guest: !user,
       contact: { mobile: contact.mobile, email: contact.email || '' },
-      passengers: passengers.map((p, i) => ({ id: 'P' + (i + 1), name: p.name, age: +p.age, gender: p.gender, status: 'CONFIRMED', senior: isSenior(settings, p.age), fareType: factors[i] < 1 ? 'CHILD' : 'ADULT' })),
+      passengers: passengers.map((p, i) => {
+        const verified = p.idVerified === undefined ? undefined : (p.idVerified === true && Boolean(p.idNumber?.trim()) && (!isSenior(settings, p.age) || Boolean(p.idType)));
+        return {
+          id: 'P' + (i + 1), name: p.name, age: +p.age, gender: p.gender, status: 'CONFIRMED',
+          senior: isSenior(settings, p.age), fareType: details[i].fareType,
+          ...(verified !== undefined ? { idVerified: verified } : {}),
+          ...(p.idType ? { idType: p.idType } : {}),
+          ...(p.idNumber ? { idNumber: maskId(p.idNumber) } : {}),
+        };
+      }),
       infants,
       seniorCount: passengers.filter((p) => isSenior(settings, p.age)).length,
       legs: built, fare, tripType: built.length === 2 ? 'ROUND_TRIP' : 'ONE_WAY',
