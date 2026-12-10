@@ -1,6 +1,7 @@
 // Map: OpenStreetMap tiles via self-hosted Leaflet (lazy-loaded); falls back to an
 // offline schematic SVG drawn from the dataset coordinates.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useLang } from '../lib/i18n.jsx';
 import markerIcon from 'leaflet/dist/images/marker-icon.png';
 import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
 import markerShadow from 'leaflet/dist/images/marker-shadow.png';
@@ -39,6 +40,7 @@ function loadLeaflet() {
 }
 
 export function MapView({ shape, stops = [], bus, nextSeq, lastSeq, height = 460, banner = 'DEMO TRACKING – SIMULATED LOCATION', markersOnly = false }) {
+  const { tx } = useLang();
   const line = useMemo(() => { const p = decodePolyline(shape); return p.length > 1 ? p : stops.map((s) => [s.lat, s.lon]); }, [shape, stops]);
   const [mode, setMode] = useState('loading');
   const [LRef, setLRef] = useState(null);
@@ -89,7 +91,7 @@ export function MapView({ shape, stops = [], bus, nextSeq, lastSeq, height = 460
 
   return (
     <div className="map-box" style={{ height }}>
-      {banner && <div className="map-banner">{banner}</div>}
+      {banner && <div className="map-banner">{tx(banner)}</div>}
       {mode === 'leaflet' && <div ref={el} style={{ width: '100%', height: '100%' }} />}
       {mode === 'svg' && <SvgMap markersOnly={markersOnly} line={line} stops={stops} bus={bus} nextSeq={nextSeq} lastSeq={lastSeq} />}
       {mode === 'loading' && <div style={{ display: 'grid', placeItems: 'center', height: '100%' }}><div className="spinner" /></div>}
@@ -98,6 +100,7 @@ export function MapView({ shape, stops = [], bus, nextSeq, lastSeq, height = 460
 }
 
 function SvgMap({ line, stops, bus, nextSeq, lastSeq, markersOnly }) {
+  const { t } = useLang();
   if (!line.length) return null;
   const lats = line.map((p) => p[0]), lons = line.map((p) => p[1]);
   const [a, b, c, d] = [Math.min(...lats), Math.max(...lats), Math.min(...lons), Math.max(...lons)];
@@ -108,7 +111,7 @@ function SvgMap({ line, stops, bus, nextSeq, lastSeq, markersOnly }) {
   const X = (lon) => pad + ((lon - c) * k) * s + ((W - 2 * pad) - w * s) / 2;
   const Y = (lat) => H - pad - (lat - a) * s - ((H - 2 * pad) - h * s) / 2;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" height="100%" style={{ background: '#FFF7EE' }} role="img" aria-label="Schematic route map">
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" height="100%" style={{ background: '#FFF7EE' }} role="img" aria-label={t('schematicMapAria')}>
       <defs><pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#F6DFC9" /></pattern></defs>
       <rect width={W} height={H} fill="url(#grid)" />
       {!markersOnly && <polyline points={line.map((p) => `${X(p[1])},${Y(p[0])}`).join(' ')} fill="none" stroke="#C9490C" strokeWidth="4" strokeLinejoin="round" opacity=".85" />}
@@ -119,7 +122,7 @@ function SvgMap({ line, stops, bus, nextSeq, lastSeq, markersOnly }) {
         </g>
       ))}
       {bus && <g transform={`translate(${X(bus.lon)} ${Y(bus.lat)})`}><circle r="18" fill="#B71C2C" opacity=".2" /><circle r="11" fill="#B71C2C" stroke="#fff" strokeWidth="3" /></g>}
-      <text x={W - 12} y={H - 12} fontSize="11" fill="#64748B" textAnchor="end">Offline schematic map · coordinates from dataset</text>
+      <text x={W - 12} y={H - 12} fontSize="11" fill="#64748B" textAnchor="end">{t('offlineMapNote')}</text>
     </svg>
   );
 }

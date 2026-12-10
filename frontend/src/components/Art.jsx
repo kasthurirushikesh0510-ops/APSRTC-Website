@@ -1,21 +1,26 @@
 // Original illustrations (no third-party artwork). Swap in authorised photographs via the admin gallery.
 import React from 'react';
+import { useLang } from '../lib/i18n.jsx';
 
-export const BrandMark = ({ size = 44, onDark = false }) => (
-  <img
-    className={'brand-mark' + (onDark ? ' brand-mark-surface' : '')}
-    src="/logo.png"
-    alt="Andhra Pradesh State Road Transport Corporation (APSRTC)"
-    width={Math.round(size * (408 / 73))}
-    height={size}
-    style={{ maxHeight: size }}
-    decoding="async"
-  />
-);
+export const BrandMark = ({ size = 44, onDark = false }) => {
+  const { t } = useLang();
+  return (
+    <img
+      className={'brand-mark' + (onDark ? ' brand-mark-surface' : '')}
+      src="/logo.png"
+      alt={t('brandFull')}
+      width={Math.round(size * (408 / 73))}
+      height={size}
+      style={{ maxHeight: size }}
+      decoding="async"
+    />
+  );
+};
 
 export function BusArt({ body = '#FFFFFF', stripe = '#B71C2C', roof = '#C9490C', glass = '#5A1E05', label = 'APSRTC', className, style }) {
+  const { t } = useLang();
   return (
-    <svg viewBox="0 0 640 230" className={className} style={style} role="img" aria-label="Illustration of an intercity coach">
+    <svg viewBox="0 0 640 230" className={className} style={style} role="img" aria-label={t('busArtAria')}>
       <ellipse cx="320" cy="214" rx="300" ry="10" fill="rgba(0,0,0,.18)" />
       <path d="M38 52 Q40 28 70 26 L560 26 Q600 26 608 60 L618 150 Q620 186 590 188 L56 188 Q30 188 30 160 Z" fill={body} stroke="#D3DAE4" strokeWidth="2" />
       <path d="M40 40 Q46 26 70 26 L560 26 Q590 26 600 44 Z" fill={roof} />

@@ -51,9 +51,10 @@ function getReplyLanguage(text, preferred) {
 
 export function MitraChat({ embedded, onClose, onReady }) {
 
-  const { lang: siteLang } = useLang();
+  const { lang: siteLang, t: tr, tx, tp } = useLang();
 
   const [lang, setLang] = useState(siteLang);
+  useEffect(() => { setLang(siteLang); }, [siteLang]);
 
   const [msgs, setMsgs] = useState(() => [{
     role: 'bot',
@@ -455,9 +456,9 @@ const blob = new Blob(
   };
 
   const srcLabel = {
-    data: 'From timetable dataset',
-    faq: 'From knowledge base',
-    ai: 'AI provider (grounded)',
+    data: tr('srcTimetable'),
+    faq: tr('srcFaq'),
+    ai: tr('srcAi'),
     fallback: ''
   };
 
@@ -487,11 +488,11 @@ const blob = new Blob(
 
         <div className="grow">
           <div className="t">
-            APSRTC Mitra
+            {tr('mitra')}
           </div>
 
           <div className="s">
-            Multilingual assistant · prototype
+            {tr('mitraSubtitle')}
           </div>
         </div>
 
@@ -506,11 +507,11 @@ const blob = new Blob(
             onClick={toggleSpeaker}
             aria-label={
               speakOn
-                ? 'Turn off voice replies'
-                : 'Turn on voice replies'
+                ? tr('voiceRepliesOnAria')
+                : tr('voiceRepliesOffAria')
             }
             aria-pressed={speakOn}
-            title="Read replies aloud"
+            title={tr('readRepliesTitle')}
           >
             {speakOn
               ? <I.LuVolume2 size={18} />
@@ -527,7 +528,7 @@ const blob = new Blob(
               borderColor: 'rgba(255,255,255,.3)'
             }}
             onClick={onClose}
-            aria-label="Close assistant"
+            aria-label={tr('closeAssistantAria')}
           >
             <I.LuX size={18} />
           </button>
@@ -538,7 +539,7 @@ const blob = new Blob(
       <div
         className="mitra-lang"
         role="group"
-        aria-label="Assistant language"
+        aria-label={tr('assistantLangAria')}
       >
         {LANGS.map((l) => (
           <button
@@ -592,11 +593,11 @@ const blob = new Blob(
                   >
                     <span>
                       <b>{c.depart}</b>
-                      {' '}{c.type} #{c.number}
+                      {' '}{tx(c.type)} #{c.number}
                     </span>
 
                     <span>
-                      {c.board} →
+                      {tp(c.board)} →
                     </span>
                   </Link>
                 ))}
@@ -623,19 +624,19 @@ const blob = new Blob(
                       }
                     }}
                   >
-                    Open page
-                    <I.LuArrowRight size={12} />
-                  </button>
-                )}
+                      {tr('openPage')}
+                      <I.LuArrowRight size={12} />
+                    </button>
+                  )}
 
-                {canSpeak && (
-                  <button
-                    onClick={() =>
-                      speak(m.text, m.lang, m.link)
-                    }
-                    aria-label="Read aloud"
-                    title="Read aloud"
-                  >
+                  {canSpeak && (
+                    <button
+                      onClick={() =>
+                        speak(m.text, m.lang, m.link)
+                      }
+                      aria-label={tr('readAloud')}
+                      title={tr('readAloud')}
+                    >
                     <I.LuVolume2 size={13} />
                   </button>
                 )}
@@ -649,7 +650,7 @@ const blob = new Blob(
         {busy && (
           <div
             className="msg bot typing"
-            aria-label="Mitra is typing"
+            aria-label={tr('mitraTypingAria')}
           >
             <i /><i /><i />
           </div>
@@ -685,10 +686,10 @@ const blob = new Blob(
             onClick={toggleMic}
             aria-label={
               listening
-                ? 'Stop listening'
-                : 'Speak your question'
+                ? tr('stopListeningAria')
+                : tr('speakQuestionAria')
             }
-            title={`Voice input (${SPEECH[lang]})`}
+            title={`${tr('voiceInputLabel')} (${SPEECH[lang]})`}
           >
             {listening
               ? <I.LuMicOff size={18} />
@@ -703,13 +704,13 @@ const blob = new Blob(
           placeholder={
             listening ? '…' : PH[lang]
           }
-          aria-label="Message"
+          aria-label={tr('messageLabel')}
           maxLength={500}
         />
 
         <button
           className="send"
-          aria-label="Send"
+          aria-label={tr('send')}
           disabled={busy}
         >
           <I.LuSend size={18} />

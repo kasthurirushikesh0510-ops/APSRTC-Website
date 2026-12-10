@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { api, useDebounced, useOutside } from '../lib/core.jsx';
+import { useLang } from '../lib/i18n.jsx';
 import { I } from './ui.jsx';
 
 // ---------- place autocomplete ----------
@@ -8,11 +9,14 @@ export function PlaceInput({
   label,
   value,
   onChange,
-  placeholder = 'City or bus stop',
+  placeholder,
   icon = 'from',
   error
 }) {
-  const [q, setQ] = useState(value || '');
+  const { lang, t, tp, toSearchQuery } = useLang();
+  const resolvedPh = placeholder || t('placePlaceholder');
+  const [q, setQ] = useState(() => (value ? tp(value) : ''));
+  const [focused, setFocused] = useState(false);
   const [open, setOpen] = useState(false);
   const [list, setList] = useState([]);
   const [hi, setHi] = useState(0);
@@ -20,22 +24,29 @@ export function PlaceInput({
   const deb = useDebounced(q, 160);
   const ref = useRef(null);
 
-  useOutside(ref, () => setOpen(false));
+  useOutside(ref, () => {
+    setOpen(false);
+    setFocused(false);
+  });
 
-  useEffect(() => setQ(value || ''), [value]);
+  useEffect(() => {
+    if (!focused) setQ(value ? tp(value) : '');
+  }, [value, lang, focused]);
 
   useEffect(() => {
     if (!open) return;
 
-    api('/api/places?limit=8&q=' + encodeURIComponent(deb))
+    const apiQuery = toSearchQuery(deb);
+    api('/api/places?limit=8&q=' + encodeURIComponent(apiQuery))
       .then(setList)
       .catch(() => setList([]));
-  }, [deb, open]);
+  }, [deb, open, toSearchQuery]);
 
   const choose = (p) => {
     onChange(p.name);
-    setQ(p.name);
+    setQ(tp(p.name));
     setOpen(false);
+    setFocused(false);
   };
 
   return (
@@ -52,15 +63,22 @@ export function PlaceInput({
         <input
           className={'input' + (error ? ' invalid' : '')}
           value={q}
-          placeholder={placeholder}
+          placeholder={resolvedPh}
           aria-label={label}
           autoComplete="off"
           role="combobox"
           aria-expanded={open}
-          onFocus={() => setOpen(true)}
+          onFocus={() => {
+            setFocused(true);
+            setOpen(true);
+          }}
+          onBlur={() => {
+            setFocused(false);
+          }}
           onChange={(e) => {
-            setQ(e.target.value);
-            onChange(e.target.value);
+            const v = e.target.value;
+            setQ(v);
+            onChange(toSearchQuery(v));
             setOpen(true);
             setHi(0);
           }}
@@ -98,10 +116,10 @@ export function PlaceInput({
                   choose(p);
                 }}
               >
-                <span className="n">{p.name}</span>
+                <span className="n">{tp(p.name)}</span>
 
                 <span className="c">
-                  {p.services.toLocaleString('en-IN')} services/day
+                  {t('servicesPerDay', { n: p.services.toLocaleString('en-IN') })}
                 </span>
               </button>
             ))}
@@ -118,12 +136,15 @@ export function PlaceInput({
 
 // ---------- Route line component ----------
 
-export const RouteLine = ({ from, to }) => (
-  <div className="route-line">
-    <span>{from}</span>
-    <span className="dot" />
-    <span className="line" />
-    <span className="dot end" />
-    <span>{to}</span>
-  </div>
-);
+export const RouteLine = ({ from, to }) => {
+  const { tp } = useLang();
+  return (
+    <div className="route-line">
+      <span>{tp(from)}</span>
+      <span className="dot" />
+      <span className="line" />
+      <span className="dot end" />
+      <span>{tp(to)}</span>
+    </div>
+  );
+};

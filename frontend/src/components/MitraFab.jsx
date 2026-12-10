@@ -60,7 +60,7 @@ export function MitraFab() {
         onClick={toggle}
         {...prefetchHandlers(loadMitraChat)}
         aria-expanded={open}
-        aria-label="Open APSRTC Mitra assistant"
+        aria-label={t('askMitra')}
       >
         <span className="av">
           {open
