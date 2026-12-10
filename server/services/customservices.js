@@ -8,6 +8,10 @@ let added = []; // services currently merged into the network
 let nextIdx = 1e6; // idx values never reused (the network caches distances by idx)
 let stopUse = null; // stop index -> number of dataset services (to pick a place's main bus stand)
 
+<<<<<<< HEAD
+// "Vijayawada, 21:00" | "Vijayawada 21:00" | "Vijayawada - 9:05"
+const LINE = /^(.*?)[\s,;–-]+(\d{1,2})[:.](\d{2})\s*$/;
+=======
 // "Vijayawada, 21:00" | "Vijayawada 21:00" | "Vijayawada - 9:05" | "Vijayawada : 21:00" | "Vijayawada 9.05 pm"
 const LINE = /^(.*?)[\s,;:–-]+(\d{1,2})[:.](\d{2})\s*(am|pm|a\.m\.|p\.m\.)?\s*$/i;
 // common English / short names -> dataset place names
@@ -23,6 +27,7 @@ function findPlace(net, name) {
   if (k.length < 4) return null;
   return net.places.filter((p) => p.names.some((n) => n.split(/[^A-Z0-9]+/).includes(k))).sort((a, b) => b.count - a.count)[0] || null;
 }
+>>>>>>> e26480fb49b646cd03bdcf5f146efb60b5cb981b
 
 function mainStop(net, place) {
   if (!stopUse) {
@@ -41,6 +46,16 @@ export function parseStops(net, lines) {
   list.forEach((line, k) => {
     const m = line.match(LINE);
     if (!m) throw new Error(`Line ${k + 1} ("${line}"): write it as Place, HH:MM - for example "Vijayawada, 21:00".`);
+<<<<<<< HEAD
+    const [, placeName, hh, mm] = m;
+    if (+hh > 23 || +mm > 59) throw new Error(`Line ${k + 1}: ${hh}:${mm} is not a valid time.`);
+    const place = net.resolvePlace(placeName.trim());
+    if (!place) throw new Error(`Line ${k + 1}: "${placeName.trim()}" was not found in the network dataset. Use a place name as it appears in passenger search.`);
+    const st = mainStop(net, place);
+    if (st == null) throw new Error(`Line ${k + 1}: "${place.name}" has no bus stop in the dataset.`);
+    if (stops.includes(st)) throw new Error(`Line ${k + 1}: "${place.name}" is listed twice.`);
+    let t = +hh * 60 + +mm;
+=======
     const [, placeName, hh0, mm, ap] = m;
     let hh = +hh0;
     if (ap) { if (hh < 1 || hh > 12) throw new Error(`Line ${k + 1}: ${hh0}:${mm} ${ap} is not a valid time.`); hh = (hh % 12) + (/^p/i.test(ap) ? 12 : 0); }
@@ -51,6 +66,7 @@ export function parseStops(net, lines) {
     if (st == null) throw new Error(`Line ${k + 1}: "${place.name}" has no bus stop in the dataset.`);
     if (stops.includes(st)) throw new Error(`Line ${k + 1}: "${place.name}" is listed twice.`);
     let t = hh * 60 + +mm;
+>>>>>>> e26480fb49b646cd03bdcf5f146efb60b5cb981b
     // times roll over midnight: 23:30 then 02:15 means 02:15 the next morning
     while (times.length && t <= times[times.length - 1]) t += 1440;
     if (times.length && t - times[0] > 48 * 60) throw new Error('The journey is longer than 48 hours - check the times.');

@@ -537,6 +537,8 @@ table.table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .weather-chip.wx-rain svg, .weather-chip.wx-drizzle svg, .weather-chip.wx-storm svg { color: #BFE0FF; }
 .weather-chip .lo, .weather-chip .pl { color: rgba(255,255,255,.85); }
 .weather-chip .rain { color: #BFE0FF; font-size: 12px; }
+<<<<<<< HEAD
+=======
 
 /* passenger age verification controls */
 .pax-verify-box { grid-column: 1 / -1; margin-top: -2px; margin-bottom: 4px; padding: 12px 14px; border-radius: var(--radius-sm); background: #FAF6F0; border: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
@@ -551,6 +553,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: 14px; }
 }
 /* admin-added services tag on search results */
 .bus-name .badge.admin-added { margin-left: 8px; vertical-align: 2px; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #FFF4D6; color: #7A5200; border: 1px solid #F2D27A; }
+>>>>>>> e26480fb49b646cd03bdcf5f146efb60b5cb981b
 /* sleeper coaches: lower + upper deck, 2+1 berths */
 .decks { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
 .deck-name { font-size: 12px; font-weight: 700; color: var(--navy); margin-bottom: 6px; }
@@ -558,3 +561,8 @@ table.table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .seat.berth::after { left: 7px; right: 7px; top: 6px; bottom: auto; height: 9px; border-radius: 4px; }
 .seat-panel .seat-col:has(.decks) { max-width: none; }
 @media (max-width: 640px) { .seat.berth { width: 36px; height: 66px; } }
+<<<<<<< HEAD
+/* admin-added services tag on search results */
+.bus-name .badge.admin-added { margin-left: 8px; vertical-align: 2px; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #FFF4D6; color: #7A5200; border: 1px solid #F2D27A; }
+=======
+>>>>>>> e26480fb49b646cd03bdcf5f146efb60b5cb981b

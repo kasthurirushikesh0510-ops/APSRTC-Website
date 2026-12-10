@@ -1,7 +1,11 @@
 // Booking engine: legs, seat maps, holds, payment simulation, cancellation & refunds.
 import { HttpError } from '../lib/app.js';
 import { rid, digits, hhmm, addDays, nowIST, istToDate, titleCase } from '../lib/util.js';
+<<<<<<< HEAD
+import { seatLayout, simulatedBooked, farePerSeat, isReservable, quote, cancellationQuote, ladiesSeatsFor, isSenior, fareFactor } from './pricing.js';
+=======
 import { seatLayout, simulatedBooked, farePerSeat, isReservable, quote, cancellationQuote, ladiesSeatsFor, isSenior, fareDetails } from './pricing.js';
+>>>>>>> e26480fb49b646cd03bdcf5f146efb60b5cb981b
 import { runsOn } from './customservices.js';
 
 export function makeBookingEngine({ db, net, settings: getSettings, audit, notify }) {
