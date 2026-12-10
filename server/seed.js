@@ -3,7 +3,7 @@ import { hashPassword } from './lib/auth.js';
 import { seeded, nowIST, addDays, digits } from './lib/util.js';
 import { CATEGORIES, WOMEN_INFO, BUS_PASS, TOURISM, GALLERY, ANNOUNCEMENTS, CONTACTS, FAQS, KNOWLEDGE } from './data/content.js';
 import { newAWB } from './services/cargo.js';
-import { cargoQuote } from './services/pricing.js';
+import { cargoQuote, ladiesSeatsFor } from './services/pricing.js';
 
 export const DEMO_ACCOUNTS = {
   staff: [
@@ -79,14 +79,15 @@ export function seed({ db, net, engine, getSettings, force = false }) {
     if (!opts.length) return null;
     const legOf = (o, d) => {
       const { taken, layout } = engine.takenSeats(o.s.id, d);
-      const free = []; for (let s = 1; s <= layout.total && free.length < nPass; s++) if (!taken.has(s)) free.push(s);
+      const ladies = ladiesSeatsFor(getSettings(), layout);
+      const free = []; for (let s = 1; s <= layout.total && free.length < nPass; s++) if (!taken.has(s) && !ladies.includes(s)) free.push(s);
       return { serviceId: o.s.id, date: d, fromSeq: o.i, toSeq: o.j, seats: free };
     };
     const named = opts.filter((o) => o.s.type !== 'OTHER');
     const pool = named.length && rng() < 0.8 ? named : opts;
     const legs = [legOf(pick(pool), date)];
     if (roundTrip) { const back = servicesFor(pair[1], pair[0]); if (back.length) legs.push(legOf(pick(back), returnDate)); }
-    const passengers = Array.from({ length: nPass }, (_, i) => ({ name: (i === 0 && user ? user.name.replace(/ \(.*\)/, '') : pick(NAMES)), age: 18 + Math.floor(rng() * 50), gender: rng() < 0.5 ? 'F' : 'M' }));
+    const passengers = Array.from({ length: nPass }, (_, i) => ({ name: (i === 0 && user ? user.name.replace(/ \(.*\)/, '') : pick(NAMES)), age: i > 0 && rng() < 0.15 ? 5 + Math.floor(rng() * 8) : 18 + Math.floor(rng() * 58), gender: rng() < 0.5 ? 'F' : 'M' }));
     try {
       const b = engine.createBooking({ legs, passengers, contact: { mobile: user?.mobile || '9' + digits(9), email: user?.email || '' }, user, allowPast: true });
       return b;

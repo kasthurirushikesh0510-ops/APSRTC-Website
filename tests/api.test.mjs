@@ -53,7 +53,7 @@ test('guest one-way booking: hold, pay, ticket, status, partial cancel', async (
   const s = await j.req(`/api/search?from=Vijayawada&to=Tirupati&date=${day(6)}`);
   const svc = s.body.results.find((x) => x.reservable && x.seatsAvailable > 5);
   const m = await j.req(`/api/seatmap?serviceId=${encodeURIComponent(svc.serviceId)}&date=${day(6)}&fromSeq=${svc.board.seq}&toSeq=${svc.alight.seq}`);
-  const booked = new Set(m.body.seats.booked); const free = []; for (let n = 1; free.length < 2; n++) if (!booked.has(n)) free.push(n);
+  const booked = new Set([...m.body.seats.booked, ...m.body.seats.ladies]); const free = []; for (let n = 1; free.length < 2; n++) if (!booked.has(n)) free.push(n);
   const legs = [{ serviceId: svc.serviceId, date: day(6), fromSeq: svc.board.seq, toSeq: svc.alight.seq, seats: free }];
   const bad = await j.req('/api/bookings', { method: 'POST', body: { legs, passengers: [{ name: 'A', age: 20, gender: 'F' }], contact: { mobile: '9123456780' } } });
   assert.equal(bad.status, 422);
@@ -78,7 +78,7 @@ test('round trip applies return discount; wallet payment with cashback', async (
   const j = jar(); await j.req('/api/health');
   const login = await j.req('/api/auth/login', { method: 'POST', body: { email: 'ravi@apsrtc2.demo', password: 'Demo@1234' } });
   assert.equal(login.status, 200);
-  const pick = async (f, t, d) => { const s = await j.req(`/api/search?from=${f}&to=${t}&date=${d}`); const x = s.body.results.find((r) => r.reservable && r.seatsAvailable > 3); const m = await j.req(`/api/seatmap?serviceId=${encodeURIComponent(x.serviceId)}&date=${d}&fromSeq=${x.board.seq}&toSeq=${x.alight.seq}`); const bk = new Set(m.body.seats.booked); let n = 1; while (bk.has(n)) n++; return { serviceId: x.serviceId, date: d, fromSeq: x.board.seq, toSeq: x.alight.seq, seats: [n] }; };
+  const pick = async (f, t, d) => { const s = await j.req(`/api/search?from=${f}&to=${t}&date=${d}`); const x = s.body.results.find((r) => r.reservable && r.seatsAvailable > 3); const m = await j.req(`/api/seatmap?serviceId=${encodeURIComponent(x.serviceId)}&date=${d}&fromSeq=${x.board.seq}&toSeq=${x.alight.seq}`); const bk = new Set([...m.body.seats.booked, ...m.body.seats.ladies]); let n = 1; while (bk.has(n)) n++; return { serviceId: x.serviceId, date: d, fromSeq: x.board.seq, toSeq: x.alight.seq, seats: [n] }; };
   const legs = [await pick('Visakhapatnam', 'Vijayawada', day(8)), await pick('Vijayawada', 'Visakhapatnam', day(11))];
   const q = await j.req('/api/bookings/quote', { method: 'POST', body: { legs } });
   assert.ok(q.body.quote.discountApplied);
@@ -103,6 +103,56 @@ test('grievance submit and status', async () => {
   assert.equal(g.status, 201);
   const st = await j.req(`/api/grievances/status?ref=${g.body.ref}&mobile=9123456789`);
   assert.equal(st.body.status, 'Open');
+});
+
+test('ladies seats are reserved for women; senior citizens are flagged', async () => {
+  const j = jar(); await j.req('/api/health');
+  const s = await j.req(`/api/search?from=Vijayawada&to=Tirupati&date=${day(9)}`);
+  let svc, m, lady;
+  for (const x of s.body.results.filter((r) => r.reservable)) {
+    m = await j.req(`/api/seatmap?serviceId=${encodeURIComponent(x.serviceId)}&date=${day(9)}&fromSeq=${x.board.seq}&toSeq=${x.alight.seq}`);
+    lady = m.body.seats.ladies.find((n) => !m.body.seats.booked.includes(n));
+    if (lady) { svc = x; break; }
+  }
+  assert.ok(lady, 'a free ladies seat exists');
+  const legs = [{ serviceId: svc.serviceId, date: day(9), fromSeq: svc.board.seq, toSeq: svc.alight.seq, seats: [lady] }];
+  const male = await j.req('/api/bookings', { method: 'POST', body: { legs, passengers: [{ name: 'Rama Rao', age: 40, gender: 'M' }], contact: { mobile: '9123456700' } } });
+  assert.equal(male.status, 422);
+  assert.match(male.body.error, /reserved for women/);
+  const woman = await j.req('/api/bookings', { method: 'POST', body: { legs, passengers: [{ name: 'Sita Devi', age: 67, gender: 'F' }], contact: { mobile: '9123456700' } } });
+  assert.equal(woman.status, 201);
+  assert.equal(woman.body.passengers[0].senior, true);
+  assert.equal(woman.body.seniorCount, 1);
+  assert.deepEqual(woman.body.legs[0].ladiesSeats, [lady]);
+  const a = jar(); await a.req('/api/health');
+  await a.req('/api/admin/auth/login', { method: 'POST', body: { email: 'admin@apsrtc2.demo', password: 'Admin@2026' } });
+  const rep = await a.req('/api/admin/reports/seniors?from=2020-01-01&to=2099-01-01');
+  assert.ok(rep.body.rows.every((r) => r.age >= 60));
+  const f = await a.req('/api/admin/r/bookings?f_hasSenior=Yes&pageSize=200');
+  assert.ok(f.body.items.length > 0 && f.body.items.every((b) => b.seniors > 0));
+  const bad = await a.req('/api/admin/settings', { method: 'PUT', body: { ladiesSeats: { enabled: true, seats2x2: '1, 99', seats2x3: '1' } } });
+  assert.equal(bad.status, 422);
+});
+
+test('child fares: under 5 free (no seat), 5 to 12 half fare', async () => {
+  const j = jar(); await j.req('/api/health');
+  const s = await j.req(`/api/search?from=Vijayawada&to=Tirupati&date=${day(12)}`);
+  const svc = s.body.results.find((r) => r.reservable && r.seatsAvailable > 5);
+  const m = await j.req(`/api/seatmap?serviceId=${encodeURIComponent(svc.serviceId)}&date=${day(12)}&fromSeq=${svc.board.seq}&toSeq=${svc.alight.seq}`);
+  const bk = new Set([...m.body.seats.booked, ...m.body.seats.ladies]); const free = []; for (let n = 1; free.length < 2; n++) if (!bk.has(n)) free.push(n);
+  const legs = [{ serviceId: svc.serviceId, date: day(12), fromSeq: svc.board.seq, toSeq: svc.alight.seq, seats: free }];
+  const q = await j.req('/api/bookings/quote', { method: 'POST', body: { legs, ages: [40, 8] } });
+  const fare = svc.fare;
+  assert.equal(q.body.quote.legs[0].base, fare + Math.round(fare / 2), 'child pays half the base fare');
+  const tiny = await j.req('/api/bookings', { method: 'POST', body: { legs, passengers: [{ name: 'Adult One', age: 40, gender: 'M' }, { name: 'Baby One', age: 3, gender: 'F' }], contact: { mobile: '9123456711' } } });
+  assert.equal(tiny.status, 422, 'under-5 passengers do not take a seat');
+  const b = await j.req('/api/bookings', { method: 'POST', body: { legs, passengers: [{ name: 'Adult One', age: 40, gender: 'M' }, { name: 'Child One', age: 8, gender: 'M' }], contact: { mobile: '9123456711' }, infants: [{ name: 'Baby One', age: 2 }] } });
+  assert.equal(b.status, 201);
+  assert.equal(b.body.passengers[1].fareType, 'CHILD');
+  assert.equal(b.body.infants.length, 1);
+  assert.equal(b.body.fare.legs[0].base, fare + Math.round(fare / 2));
+  const tooMany = await j.req('/api/bookings', { method: 'POST', body: { legs: [{ ...legs[0], seats: [free[0]] }], passengers: [{ name: 'Adult Two', age: 30, gender: 'M' }], contact: { mobile: '9123456712' }, infants: [{ name: 'Baby A', age: 1 }, { name: 'Baby B', age: 2 }] } });
+  assert.equal(tooMany.status, 422, 'at most one lap child per ticketed passenger');
 });
 
 test('logistics: business login, book, public AWB tracking hides personal data', async () => {

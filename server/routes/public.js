@@ -84,8 +84,9 @@ export function publicRoutes(app, ctx) {
   // ---------- ticket / transaction / service status ----------
   const statusView = (b) => ({
     pnr: b.pnr, status: b.status, tripType: b.tripType, ticketNumber: b.ticket?.number || null, bookedAt: b.createdAt, waitlistPosition: b.waitlistPosition,
-    passengers: b.passengers.map((p) => ({ name: p.name, age: p.age, gender: p.gender, status: p.status })),
-    legs: b.legs.map((L) => ({ role: L.role, serviceNumber: L.serviceNumber, typeLabel: L.typeLabel, date: L.date, board: L.board, alight: L.alight, seats: L.seats, origin: L.origin, destination: L.destination })),
+    passengers: b.passengers.map((p) => ({ name: p.name, age: p.age, gender: p.gender, status: p.status, senior: p.senior ?? p.age >= (getSettings().seniorCitizen?.minAge || 60), fareType: p.fareType || 'ADULT' })),
+    infants: b.infants || [],
+    legs: b.legs.map((L) => ({ role: L.role, serviceNumber: L.serviceNumber, typeLabel: L.typeLabel, date: L.date, board: L.board, alight: L.alight, seats: L.seats, ladiesSeats: L.ladiesSeats || [], origin: L.origin, destination: L.destination })),
     payment: b.payment ? { txnId: b.payment.txnId, method: b.payment.method, status: b.payment.status } : null, fareTotal: b.fare?.total, demo: true,
   });
   app.get('/api/status/ticket', rateLimit({ name: 'status', windowMs: 60000, max: 30 }), (req, res) => {
@@ -165,7 +166,7 @@ export function publicRoutes(app, ctx) {
   });
   app.get('/api/settings/public', (req, res) => {
     const s = getSettings();
-    res.json({ fares: s.fares, returnDiscount: s.returnDiscount, cancellation: s.cancellation, wallet: s.wallet, advanceReservationDays: s.advanceReservationDays, holdMinutes: s.holdMinutes, maxSeatsPerBooking: s.maxSeatsPerBooking, cargoLabel: s.cargo.label, cargoCategories: Object.keys(s.cargo.categories) });
+    res.json({ childFare: s.childFare, ladiesSeats: s.ladiesSeats, seniorCitizen: s.seniorCitizen, fares: s.fares, returnDiscount: s.returnDiscount, cancellation: s.cancellation, wallet: s.wallet, advanceReservationDays: s.advanceReservationDays, holdMinutes: s.holdMinutes, maxSeatsPerBooking: s.maxSeatsPerBooking, cargoLabel: s.cargo.label, cargoCategories: Object.keys(s.cargo.categories) });
   });
 
   // ---------- tourism ----------

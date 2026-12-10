@@ -121,16 +121,9 @@ export function PlaceInput({
 }
 
 // ---------- seat layout ----------
-
-export function SeatMap({
-  layout,
-  booked = [],
-  selected = [],
-  onToggle,
-  max = 6
-}) {
+export function SeatMap({ layout, booked = [], selected = [], onToggle, max = 6, ladies = [] }) {
   const b = new Set(booked);
-
+  const lady = new Set(ladies);
   return (
     <div>
       <div className="bus-shell">
@@ -140,46 +133,16 @@ export function SeatMap({
 
         {layout.rows.map((row, r) => (
           <div className="seat-row" key={r}>
-            {row.map((n, c) =>
-              n == null ? (
-                <span key={c} className="seat aisle" />
-              ) : (
-                <button
-                  key={c}
-                  type="button"
-                  className={
-                    'seat' + (selected.includes(n) ? ' sel' : '')
-                  }
-                  disabled={b.has(n)}
-                  aria-label={`Seat ${n}${
-                    b.has(n)
-                      ? ' booked'
-                      : selected.includes(n)
-                        ? ' selected'
-                        : ' available'
-                  }`}
-                  onClick={() => {
-                    if (
-                      selected.includes(n) ||
-                      selected.length < max
-                    ) {
-                      onToggle(n);
-                    }
-                  }}
-                >
-                  {n}
-                </button>
-              )
-            )}
+            {row.map((n, c) => n == null ? <span key={c} className="seat aisle" /> : (
+              <button key={c} type="button" className={'seat' + (selected.includes(n) ? ' sel' : '') + (lady.has(n) ? ' ladies' : '')} disabled={b.has(n)}
+                title={lady.has(n) ? `Seat ${n} · reserved for women` : `Seat ${n}`}
+                aria-label={`Seat ${n}${lady.has(n) ? ' reserved for women' : ''}${b.has(n) ? ' booked' : selected.includes(n) ? ' selected' : ' available'}`}
+                onClick={() => { if (selected.includes(n) || selected.length < max) onToggle(n); }}>{n}</button>
+            ))}
           </div>
         ))}
       </div>
-
-      <div className="legend mt">
-        <span><i /> Available</span>
-        <span><i className="sel" /> Selected</span>
-        <span><i className="bk" /> Booked</span>
-      </div>
+      <div className="legend mt"><span><i /> Available</span>{ladies.length > 0 && <span><i className="lady" /> Ladies seat</span>}<span><i className="sel" /> Selected</span><span><i className="bk" /> Booked</span></div>
     </div>
   );
 }
@@ -188,20 +151,7 @@ export function SeatMap({
 
 export function QR({ text, size = 168 }) {
   const { d, view } = qrSvgPath(text);
-
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox={`0 0 ${view} ${view}`}
-      role="img"
-      aria-label="QR code"
-      shapeRendering="crispEdges"
-      style={{ background: '#fff' }}
-    >
-      <path d={d} fill="#0B1A2E" />
-    </svg>
-  );
+  return <svg width={size} height={size} viewBox={`0 0 ${view} ${view}`} role="img" aria-label="QR code" shapeRendering="crispEdges" style={{ background: '#fff' }}><path d={d} fill="#4A1C07" /></svg>;
 }
 
 // ---------- ticket ----------
@@ -224,29 +174,9 @@ export function Ticket({ b }) {
       <div className="ticket-head">
         <div className="row" style={{ gap: 12 }}>
           <BrandMark size={36} onDark />
-
-          <div>
-            <h2>APSRTC e-Ticket</h2>
-
-            <div className="small" style={{ color: '#A9B6CA' }}>
-              Electronic Reservation · {
-                b.tripType === 'ROUND_TRIP'
-                  ? 'Round trip'
-                  : 'One way'
-              }
-            </div>
-          </div>
+          <div><h2>APSRTC e-Ticket</h2><div className="small" style={{ color: '#FFE0C2' }}>Electronic Reservation · {b.tripType === 'ROUND_TRIP' ? 'Round trip' : 'One way'}</div></div>
         </div>
-
-        <div className="right">
-          <div className="xs" style={{ color: '#A9B6CA' }}>
-            PNR / Booking reference
-          </div>
-
-          <div className="mono bold" style={{ fontSize: 22 }}>
-            {b.pnr}
-          </div>
-        </div>
+        <div className="right"><div className="xs" style={{ color: '#FFE0C2' }}>PNR / Booking reference</div><div className="mono bold" style={{ fontSize: 22 }}>{b.pnr}</div></div>
       </div>
 
       <div className="ticket-demo">
@@ -304,61 +234,19 @@ export function Ticket({ b }) {
                   <div className="p">{L.alight.name}</div>
                 </div>
               </div>
-
-              <div
-                className="row wrap small mt"
-                style={{ gap: 18 }}
-              >
-                <span>
-                  <span className="muted">Seats</span>{' '}
-
-                  <b>
-                    {L.seats.map((s, i) =>
-                      b.passengers[i]?.status === 'CANCELLED'
-                        ? null
-                        : s
-                    ).filter(Boolean).join(', ') || '—'}
-                  </b>
-                </span>
-
-                <span>
-                  <span className="muted">Route</span>{' '}
-                  <b>{L.origin} → {L.destination}</b>
-                </span>
-
-                <span>
-                  <span className="muted">Distance</span>{' '}
-                  <b>~{L.distanceKm} km</b>
-                </span>
+              <div className="row wrap small mt" style={{ gap: 18 }}>
+                <span><span className="muted">Seats</span> <b>{L.seats.map((s, i) => b.passengers[i]?.status === 'CANCELLED' ? null : s + ((L.ladiesSeats || []).includes(s) ? ' ♀' : '')).filter(Boolean).join(', ') || '—'}</b>{(L.ladiesSeats || []).length > 0 && <span className="xs muted"> (♀ ladies seat)</span>}</span>
+                <span><span className="muted">Route</span> <b>{L.origin} → {L.destination}</b></span>
+                <span><span className="muted">Distance</span> <b>~{L.distanceKm} km</b></span>
               </div>
             </div>
           ))}
 
           <table className="table" style={{ fontSize: 13.5 }}>
-            <thead>
-              <tr>
-                <th>Passenger</th>
-                <th>Age</th>
-                <th>Gender</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {b.passengers.map((p) => (
-                <tr key={p.id}>
-                  <td className="bold">{p.name}</td>
-                  <td>{p.age}</td>
-                  <td>
-                    {{ F: 'Female', M: 'Male', O: 'Other' }[p.gender]}
-                  </td>
-                  <td>
-                    <StatusBadge status={p.status} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
+            <thead><tr><th>Passenger</th><th>Age</th><th>Gender</th><th>Seat</th><th>Status</th></tr></thead>
+            <tbody>{b.passengers.map((p, i) => <tr key={p.id}><td className="bold">{p.name}{(p.senior ?? p.age >= 60) && <> <Badge tone="gold">Senior citizen</Badge></>}{p.fareType === 'CHILD' && <> <Badge tone="blue">Child fare</Badge></>}</td><td>{p.age}</td><td>{{ F: 'Female', M: 'Male', O: 'Other' }[p.gender]}</td><td className="mono">{b.legs.map((L) => L.seats[i] ? L.seats[i] + ((L.ladiesSeats || []).includes(L.seats[i]) ? ' ♀' : '') : '—').join(' / ')}</td><td><StatusBadge status={p.status} /></td></tr>)}</tbody>
           </table>
+          {b.infants?.length > 0 && <div className="small mt"><b>Children under 5 (free, no seat):</b> {b.infants.map((c) => `${c.name} (${c.age})`).join(', ')}</div>}
         </div>
 
         <div className="ticket-side">

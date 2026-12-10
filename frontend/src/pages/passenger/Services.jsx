@@ -62,7 +62,8 @@ function TicketResult({ d }) {
           <div className="small muted">{L.typeLabel} · Service {L.serviceNumber} · Seats {L.seats.filter(Boolean).join(', ') || 'not allotted'}</div>
         </div>
       ))}
-      <table className="table mt"><thead><tr><th>Passenger</th><th>Age</th><th>Status</th></tr></thead><tbody>{d.passengers.map((p, i) => <tr key={i}><td>{p.name}</td><td>{p.age}</td><td><StatusBadge status={p.status} /></td></tr>)}</tbody></table>
+      <table className="table mt"><thead><tr><th>Passenger</th><th>Age</th><th>Status</th></tr></thead><tbody>{d.passengers.map((p, i) => <tr key={i}><td>{p.name}{p.senior && <> <Badge tone="gold">Senior citizen</Badge></>}{p.fareType === 'CHILD' && <> <Badge tone="blue">Child fare</Badge></>}</td><td>{p.age}</td><td><StatusBadge status={p.status} /></td></tr>)}</tbody></table>
+      {d.infants?.length > 0 && <p className="small mt">Children under 5 (free, no seat): {d.infants.map((c) => `${c.name} (${c.age})`).join(', ')}</p>}
       <div className="row wrap mt">{['CONFIRMED', 'PARTIALLY_CANCELLED'].includes(d.status) && <><ButtonLink size="sm" to={`/cancel?pnr=${d.pnr}`} variant="outline">Cancel</ButtonLink></>}<span className="xs muted">Booked {fmtDateTime(d.bookedAt)} · demo record</span></div>
     </div>
   );

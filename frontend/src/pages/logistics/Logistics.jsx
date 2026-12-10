@@ -25,7 +25,7 @@ export function LgHome() {
               <input className="input" placeholder="Enter AWB number to track" value={awb} onChange={(e) => setAwb(e.target.value.replace(/\D/g, ''))} aria-label="AWB number" maxLength={12} />
               <Button variant="primary">Track</Button>
             </form>
-            <p className="xs mt" style={{ color: '#A9B6CA' }}>Tracking events are simulated. Not connected to APSRTC's live logistics network.</p>
+            <p className="xs mt" style={{ color: '#FFE0C2' }}>Tracking events are simulated. Not connected to APSRTC's live logistics network.</p>
           </div>
           <div style={{ background: 'rgba(255,255,255,.06)', borderRadius: 18, padding: '30px 20px' }}><BusArt body="#FFFFFF" stripe="#F2B705" label="APSRTC LOGISTICS" /></div>
         </div>
@@ -181,7 +181,7 @@ export function LgTrack() {
           <input className="input" placeholder="12-digit AWB number" value={awb} onChange={(e) => setAwb(e.target.value.replace(/\D/g, ''))} maxLength={12} aria-label="AWB number" />
           <Button>Track</Button>
         </form>
-        {samples.length > 0 && <div className="row wrap mt small" style={{ color: '#A9B6CA' }}>Demo AWBs: {samples.map((a) => <button key={a} className="chip" style={{ cursor: 'pointer', background: 'rgba(255,255,255,.1)', color: '#fff', borderColor: 'rgba(255,255,255,.2)' }} onClick={() => { setAwb(a); navigate('/logistics/track?awb=' + a, { replace: true }); }}>{a}</button>)}</div>}
+        {samples.length > 0 && <div className="row wrap mt small" style={{ color: '#FFE0C2' }}>Demo AWBs: {samples.map((a) => <button key={a} className="chip" style={{ cursor: 'pointer', background: 'rgba(255,255,255,.14)', color: '#fff', borderColor: 'rgba(255,255,255,.28)' }} onClick={() => { setAwb(a); navigate('/logistics/track?awb=' + a, { replace: true }); }}>{a}</button>)}</div>}
       </Hero>
       <div className="container page-body" style={{ maxWidth: 900 }}>
         {loading && <Spinner />}

@@ -33,7 +33,7 @@ const M = [
     columns: ['name', 'email', 'mobile', 'createdAt', 'active'], search: ['name', 'email', 'mobile'], filters: [{ key: 'active', options: ['true', 'false'] }],
     fields: [F('name', 'Name'), F('active', 'Account active', 'bool')] },
   { key: 'bookings', label: 'Bookings', group: 'Passengers', icon: 'ticket', collection: 'bookings', pii: true, access: { super_admin: 'r', operations: 'r', support: 'r' },
-    columns: ['pnr', 'status', 'tripType', 'route', 'journeyDate', 'passengersCount', 'fareTotal', 'mobile', 'createdAt'], search: ['pnr', 'contact.mobile'], filters: [{ key: 'status', options: ['CONFIRMED', 'PARTIALLY_CANCELLED', 'CANCELLED', 'WAITLIST', 'PAYMENT_FAILED', 'PENDING_PAYMENT', 'EXPIRED'] }, { key: 'tripType', options: ['ONE_WAY', 'ROUND_TRIP'] }] },
+    columns: ['pnr', 'status', 'tripType', 'route', 'journeyDate', 'passengersCount', 'seniors', 'fareTotal', 'mobile', 'createdAt'], search: ['pnr', 'contact.mobile'], filters: [{ key: 'hasSenior', options: ['Yes', 'No'] }, { key: 'status', options: ['CONFIRMED', 'PARTIALLY_CANCELLED', 'CANCELLED', 'WAITLIST', 'PAYMENT_FAILED', 'PENDING_PAYMENT', 'EXPIRED'] }, { key: 'tripType', options: ['ONE_WAY', 'ROUND_TRIP'] }] },
   { key: 'ticket-status', label: 'Ticket status', group: 'Passengers', icon: 'search', access: { super_admin: 'r', operations: 'r', support: 'r' }, special: true },
   { key: 'cancellations', label: 'Cancellations', group: 'Passengers', icon: 'x', collection: 'cancellations', access: { super_admin: 'r', support: 'r', operations: 'r' },
     columns: ['pnr', 'passengers', 'refundAmount', 'deduction', 'partial', 'by', 'createdAt'], search: ['pnr'] },
@@ -167,7 +167,9 @@ export function adminRoutes(app, ctx) {
 
   const listRows = (m, q, staff) => {
     if (m.virtual) return virtualList(m, q);
+    const minAge = getSettings().seniorCitizen?.minAge || 60;
     let rows = db.all(m.collection);
+    if (m.key === 'bookings') rows = rows.map((r) => { const n = r.passengers.filter((p) => p.age >= minAge).length; return { ...r, seniors: n, hasSenior: n ? 'Yes' : 'No' }; });
     if (q.q) {
       const k = q.q.toLowerCase();
       rows = rows.filter((r) => (m.search || []).some((f) => String(get(r, f) ?? '').toLowerCase().includes(k)));
@@ -365,6 +367,16 @@ export function adminRoutes(app, ctx) {
     if (!(rd.pct >= 0 && rd.pct <= 50)) throw new HttpError(422, 'Return discount must be between 0 and 50%');
     if (!(next.advanceReservationDays >= 1 && next.advanceReservationDays <= 120)) throw new HttpError(422, 'Advance reservation must be 1-120 days');
     if (!(next.wallet.cashbackPct >= 0 && next.wallet.cashbackPct <= 20)) throw new HttpError(422, 'Cashback must be 0-20%');
+    const seatList = (v, max) => { const a = (Array.isArray(v) ? v : String(v || '').split(/[\s,]+/)).filter((x) => x !== '').map(Number); if (a.some((n) => !Number.isInteger(n) || n < 1 || n > max)) throw new HttpError(422, `Ladies seat numbers must be whole numbers between 1 and ${max}`); return [...new Set(a)].sort((x, y) => x - y); };
+    next.ladiesSeats = { ...next.ladiesSeats, enabled: !!next.ladiesSeats.enabled, seats2x2: seatList(next.ladiesSeats.seats2x2, 40), seats2x3: seatList(next.ladiesSeats.seats2x3, 50) };
+    const c = next.childFare;
+    c.freeBelowAge = Number(c.freeBelowAge); c.halfUpToAge = Number(c.halfUpToAge); c.pct = Number(c.pct); c.enabled = !!c.enabled;
+    if (!(Number.isInteger(c.freeBelowAge) && c.freeBelowAge >= 0 && c.freeBelowAge <= 12)) throw new HttpError(422, 'Free-travel age must be between 0 and 12');
+    if (!(Number.isInteger(c.halfUpToAge) && c.halfUpToAge >= c.freeBelowAge && c.halfUpToAge <= 17)) throw new HttpError(422, 'Child fare upper age must be between the free-travel age and 17');
+    if (!(c.pct >= 0 && c.pct <= 100)) throw new HttpError(422, 'Child fare % must be 0-100');
+    const age = Number(next.seniorCitizen?.minAge);
+    if (!(Number.isInteger(age) && age >= 55 && age <= 80)) throw new HttpError(422, 'Senior citizen age must be between 55 and 80');
+    next.seniorCitizen = { ...next.seniorCitizen, minAge: age };
     db.setDoc('settings', next);
     act(req, 'settings.update', 'settings', Object.keys(req.body).join(','));
     res.json(next);
@@ -381,12 +393,18 @@ export function adminRoutes(app, ctx) {
     const count = (list, f) => Object.entries(list.reduce((a, x) => { const k = f(x); a[k] = (a[k] || 0) + 1; return a; }, {})).map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value);
     const grv = db.all('grievances'), ships = db.all('shipments');
     const show = (k) => can(req.staff, k);
+    const seniorAge = getSettings().seniorCitizen?.minAge || 60;
+    const allPax = paid.flatMap((b) => b.passengers.filter((p) => p.status !== 'CANCELLED'));
+    const ageGroups = [['Children (under 12)', 0, 11], ['12 - 25', 12, 25], ['26 - 40', 26, 40], ['41 - 59', 41, seniorAge - 1], [`Senior citizens (${seniorAge}+)`, seniorAge, 200]]
+      .map(([label, lo, hi]) => ({ label, value: allPax.filter((p) => p.age >= lo && p.age <= hi).length }));
+    const genders = [['Female', 'F'], ['Male', 'M'], ['Other', 'O']].map(([label, g]) => ({ label, value: allPax.filter((p) => p.gender === g).length })).filter((x) => x.value);
     res.json({
       role: req.staff.role,
       kpis: [
         show('bookings') && { key: 'bookings30', label: 'Bookings (30 days)', value: paid.filter((b) => b.createdAt.slice(0, 10) >= days[0]).length },
         show('bookings') && { key: 'revenue30', label: 'Demo revenue (30 days)', value: byDay.reduce((a, d) => a + d.revenue, 0), money: true },
         show('passengers') && { key: 'passengers', label: 'Registered passengers', value: db.all('users').length },
+        show('bookings') && { key: 'seniors30', label: 'Senior citizen passengers (30 days)', value: paid.filter((b) => b.createdAt.slice(0, 10) >= days[0]).reduce((a, b) => a + b.passengers.filter((p) => p.age >= seniorAge && p.status !== 'CANCELLED').length, 0) },
         show('grievances') && { key: 'openGrv', label: 'Open grievances', value: grv.filter((g) => g.status === 'Open' || g.status === 'In progress').length },
         show('shipments') && { key: 'transit', label: 'Consignments in transit', value: ships.filter((s) => ['DISPATCHED', 'IN_TRANSIT', 'ARRIVED_AT_DESTINATION', 'OUT_FOR_DELIVERY'].includes(s.status)).length },
         show('refunds') && { key: 'refundsPending', label: 'Refunds awaiting processing', value: db.all('refunds').filter((r) => r.status === 'INITIATED').length },
@@ -396,6 +414,7 @@ export function adminRoutes(app, ctx) {
       bookingsByDay: show('bookings') ? byDay : [],
       byCategory: show('bookings') ? count(paid, (b) => b.legs[0].typeLabel).slice(0, 8) : [],
       byPayment: show('bookings') ? count(paid, (b) => b.payment.method) : [],
+      ageGroups: show('bookings') ? ageGroups : [], genders: show('bookings') ? genders : [],
       grievancesByType: show('grievances') ? count(grv, (g) => g.type).slice(0, 8) : [],
       grievancesByStatus: show('grievances') ? count(grv, (g) => g.status) : [],
       cargoByStatus: show('shipments') ? count(ships, (s) => statusLabel(s.status)) : [],
@@ -429,7 +448,7 @@ export function adminRoutes(app, ctx) {
     const { from = addDays(nowIST().date, -30), to = nowIST().date, format } = req.query;
     const inRange = (r) => r.createdAt.slice(0, 10) >= from && r.createdAt.slice(0, 10) <= to;
     let rows, cols;
-    const need = { bookings: 'bookings', revenue: 'bookings', cancellations: 'cancellations', grievances: 'grievances', cargo: 'shipments', wallet: 'wallet' }[req.params.type];
+    const need = { seniors: 'bookings', bookings: 'bookings', revenue: 'bookings', cancellations: 'cancellations', grievances: 'grievances', cargo: 'shipments', wallet: 'wallet' }[req.params.type];
     if (!need) throw new HttpError(404, 'Unknown report');
     if (!can(req.staff, need)) throw new HttpError(403, 'Your role cannot access this report');
     switch (req.params.type) {
@@ -440,6 +459,12 @@ export function adminRoutes(app, ctx) {
         const m = {};
         db.all('bookings').filter((b) => inRange(b) && b.payment?.status === 'SUCCESS').forEach((b) => { const k = b.createdAt.slice(0, 10); m[k] ||= { date: k, bookings: 0, gross: 0, discount: 0, wallet: 0 }; m[k].bookings++; m[k].gross += b.fare.total; m[k].discount += b.fare.legs.reduce((a, l) => a + l.discount, 0); m[k].wallet += b.payment.walletPart || 0; });
         rows = Object.values(m).sort((a, b) => a.date.localeCompare(b.date));
+        break;
+      }
+      case 'seniors': {
+        const minAge = getSettings().seniorCitizen?.minAge || 60;
+        rows = db.all('bookings').filter((b) => inRange(b) && ['CONFIRMED', 'PARTIALLY_CANCELLED', 'WAITLIST'].includes(b.status))
+          .flatMap((b) => b.passengers.filter((p) => p.age >= minAge && p.status !== 'CANCELLED').map((p) => ({ pnr: b.pnr, bookedOn: b.createdAt.slice(0, 10), journey: b.legs[0].date, route: `${b.legs[0].board.name} - ${b.legs[0].alight.name}`, category: b.legs[0].typeLabel, passenger: p.name, age: p.age, gender: p.gender, seat: b.legs.map((L) => L.seats[b.passengers.indexOf(p)]).filter(Boolean).join(' / ') || '-', status: b.status })));
         break;
       }
       case 'cancellations': rows = db.all('cancellations').filter(inRange).map((c) => ({ pnr: c.pnr, date: c.createdAt.slice(0, 10), passengers: c.passengers.length, partial: c.partial, refund: c.refundAmount, deduction: c.deduction })); break;

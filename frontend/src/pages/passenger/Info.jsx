@@ -287,9 +287,9 @@ export function TourismDetail({ id }) {
 />
         <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(11,26,46,0) 30%, rgba(11,26,46,.85))' }} />
         <div className="container" style={{ position: 'relative', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', paddingBottom: 28 }}>
-          <div className="small" style={{ color: '#DCE4EF' }}><Link to="/tourism" style={{ color: '#fff' }}>Tourism Explorer</Link> / {data.name}</div>
+          <div className="small" style={{ color: '#FFE6CC' }}><Link to="/tourism" style={{ color: '#fff' }}>Tourism Explorer</Link> / {data.name}</div>
           <h1 style={{ color: '#fff', margin: '6px 0' }}>{data.name}</h1>
-          <div className="row wrap">{data.tags.map((t) => <Badge key={t}>{t}</Badge>)}<span style={{ color: '#DCE4EF' }} className="small"><I.LuMapPin size={14} /> {data.district}</span></div>
+          <div className="row wrap">{data.tags.map((t) => <Badge key={t}>{t}</Badge>)}<span style={{ color: '#FFE6CC' }} className="small"><I.LuMapPin size={14} /> {data.district}</span></div>
         </div>
       </section>
       <div className="container page-body grid" style={{ gridTemplateColumns: 'minmax(0,1fr) 380px', gap: 22, alignItems: 'start' }}>
