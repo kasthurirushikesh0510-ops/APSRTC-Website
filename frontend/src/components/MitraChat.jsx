@@ -634,7 +634,7 @@ export function MitraChat({ embedded, onClose, onReady }) {
       <div className="mitra-head">
 
         <div className="av">
-          <I.LuBot size={22} />
+          <img src="/mitra-logo.webp" alt="" width={42} height={42} className="mitra-avatar" />
         </div>
 
         <div className="grow">

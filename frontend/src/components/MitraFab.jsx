@@ -65,7 +65,7 @@ export function MitraFab() {
         <span className="av">
           {open
             ? <I.LuX size={20} />
-            : <I.LuBot size={22} />}
+            : <img src="/mitra-logo.webp" alt="" width={42} height={42} className="mitra-avatar" />}
         </span>
 
         {path === '/' && (
