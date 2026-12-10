@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { api, useApi, useRouter, useSession, useToast, Link, qs, money, dur, todayIST, addDays, fmtDate, weekday, useTitle } from '../../lib/core.jsx';
 import { I, Button, ButtonLink, Badge, Notice, Spinner, Empty, Steps, DemoTag, Input, Select, PageHero, StatusBadge } from '../../components/ui.jsx';
-import { SeatMap, Ticket } from '../../components/widgets.jsx';
+import { SeatMap } from '../../components/SeatMap.jsx';
+import { Ticket } from '../../components/TicketQR.jsx';
 import { SearchForm } from './Home.jsx';
 
 const getDraft = () => { try { return JSON.parse(sessionStorage.getItem('draft')) || {}; } catch { return {}; } };

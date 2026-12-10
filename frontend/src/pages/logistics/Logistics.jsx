@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { api, useApi, useRouter, useSession, useToast, Link, qs, money, fmtDate, fmtDateTime, useTitle } from '../../lib/core.jsx';
 import { I, Button, ButtonLink, Badge, Notice, Spinner, Empty, Input, Select, StatusBadge, DemoTag, Pager, Accordion, useForm, isMobile, Modal } from '../../components/ui.jsx';
-import { PlaceInput } from '../../components/widgets.jsx';
+import { PlaceInput } from '../../components/PlaceInput.jsx';
 import { BusArt } from '../../components/Art.jsx';
 import { Donut } from '../../components/Charts.jsx';
 
