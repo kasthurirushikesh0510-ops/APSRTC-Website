@@ -302,12 +302,12 @@ export default function Home() {
       <section className="section alt">
         <div className="container grid" style={{ gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 32, alignItems: 'center' }}>
           <div>
-            <span className="kicker">{t('ttTrackKicker')}</span>
-            <h2>{t('ttTrackTitle')}</h2>
-            <p className="muted">{t('ttTrackDesc')}</p>
+            <span className="kicker">Timetable & tracking</span>
+            <h2>Every service, every stop</h2>
+            <p className="muted">Search city and long-distance timetables by origin, destination, category and time, then follow any service along its route on the map.</p>
             <div className="grid g2 mt" style={{ gap: 12 }}>
-              <Link to="/timetable" className="tile hover-lift" {...prefetchHandlers(loaderFor('/timetable'))}><span className="ico"><I.LuCalendarDays size={18} /></span><span className="t">{t('cityLongTt')}</span><span className="d">{net ? t('cityIntercityCount', { c: net.cityServices.toLocaleString('en-IN'), i: (net.services - net.cityServices).toLocaleString('en-IN') }) : '…'}</span></Link>
-              <Link to="/track" className="tile hover-lift" {...prefetchHandlers(loaderFor('/track'))}><span className="ico"><I.LuNavigation size={18} /></span><span className="t">{t('trackAService')}</span><span className="d">{t('bySvcOrRoute')} · <DemoTag>{t('simulated')}</DemoTag></span></Link>
+              <Link to="/timetable" className="tile hover-lift" {...prefetchHandlers(loaderFor('/timetable'))}><span className="ico"><I.LuCalendarDays size={18} /></span><span className="t">City & long-distance timetable</span><span className="d">{net ? `${net.cityServices.toLocaleString('en-IN')} city · ${(net.services - net.cityServices).toLocaleString('en-IN')} intercity services` : '…'}</span></Link>
+              <Link to="/track" className="tile hover-lift" {...prefetchHandlers(loaderFor('/track'))}><span className="ico"><I.LuNavigation size={18} /></span><span className="t">Track a service</span><span className="d">By service number or route</span></Link>
             </div>
             <div className="card mt-lg" style={{ padding: '28px 20px 10px', background: '#FFF3E6' }}><BusArt /></div>
           </div>
@@ -343,19 +343,19 @@ export default function Home() {
           <div className="grid g4">
             {(data?.tourism || []).slice(0, 8).map((d) => (
               <Link key={d.id} to={`/tourism/${d.id}`} className="card dest-card hover-lift">
-         <div className="dest-art">
-  <img
-    src={`/media/tourism/${d.id}.webp`}
-    alt={d.name}
-  />
+                <div className="dest-art">
+                  <img
+                    src={`/media/tourism/${d.id}.webp`}
+                    alt={d.name}
+                  />
 
-  <div className="tagline">
-    {d.tags.slice(0, 2).map((x) => (
-      <Badge key={x}>{tx(x)}</Badge>
-    ))}
-  </div>
-</div>
-                <div style={{ padding: 14 }}><div className="bold" style={{ color: 'var(--navy)' }}>{tx(d.name)}</div><div className="xs muted">{tx(d.district)}</div></div>
+                  <div className="tagline">
+                    {d.tags.slice(0, 2).map((x) => (
+                      <Badge key={x}>{x}</Badge>
+                    ))}
+                  </div>
+                </div>
+                <div style={{ padding: 14 }}><div className="bold" style={{ color: 'var(--navy)' }}>{d.name}</div><div className="xs muted">{d.district}</div></div>
               </Link>
             ))}
           </div>
