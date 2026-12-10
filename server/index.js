@@ -61,6 +61,8 @@ app.use(csrf);
 app.use(sessionLoader(db));
 app.use('/api', rateLimit({ name: 'api', windowMs: 60000, max: 600 }));
 
+const { installCustomServices } = await import('./services/customservices.js');
+console.log(`Admin-added services: ${installCustomServices(net, db)}`);
 const ctx = { db, net, getSettings, engine, mitra, audit, notify, uploadsDir: path.join(RUNTIME, 'uploads') };
 publicRoutes(app, ctx);
 passengerRoutes(app, ctx);

@@ -108,7 +108,7 @@ function BusCard({ r, date, pax, open, onToggle, onContinue }) {
     <div className="card bus-card fade-in">
       <div className="bus-main">
         <div>
-          <div className="bus-name">{r.typeLabel}</div>
+          <div className="bus-name">{r.typeLabel}{r.adminAdded && <span className="badge admin-added" title="This service was added by an administrator in this prototype, not taken from the timetable dataset">Added by admin</span>}</div>
           <div className="small muted">Service <b className="mono">{r.number}</b> · {r.depot} depot</div>
           <div className="xs muted" style={{ marginTop: 4 }}>{r.origin} → {r.destination}</div>
         </div>

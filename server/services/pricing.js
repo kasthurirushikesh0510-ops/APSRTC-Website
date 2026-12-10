@@ -78,7 +78,20 @@ export function mergeSettings(stored = {}) {
 
 const round5 = (x) => Math.round(x / 5) * 5;
 
+// sleeper coaches: 2+1 berths on a lower and an upper deck, 15 each (berths 1-15 lower, 16-30 upper)
+export const isSleeper = (type) => /SLEEPER/.test(String(type || ''));
+function sleeperLayout() {
+  const decks = []; let n = 1;
+  for (const name of ['Lower deck', 'Upper deck']) {
+    const rows = [];
+    for (let r = 0; r < 5; r++) rows.push([n++, null, n++, n++]);
+    decks.push({ name, from: rows[0][0], to: n - 1, rows });
+  }
+  return { kind: 'sleeper', label: '2+1 sleeper', berth: true, decks, rows: decks.flatMap((d) => d.rows), total: 30 };
+}
+
 export function seatLayout(type) {
+  if (isSleeper(type)) return sleeperLayout();
   const twoTwo = isAC(type) || /SUPER LUXURY|ULTRA DELUXE|OTHER|AERO|METRO LUXURY/.test(type);
   const rows = [];
   let n = 1;
@@ -102,11 +115,13 @@ export function simulatedBooked(serviceId, date, total) {
 }
 
 export function farePerSeat(settings, type, km) {
-  const rate = settings.fares.perKm[type] ?? settings.fares.perKm.OTHER ?? 1.4;
+  const rate = settings.fares.perKm[type] ?? CUSTOM_TYPES.get(type) ?? settings.fares.perKm.OTHER ?? 1.4;
   return Math.max(settings.fares.minFare, round5(km * rate));
 }
 
-export function isReservable(settings, type) { return settings.reservableTypes.includes(type); }
+// bus types used by admin-added services (Admin > Services (admin-added)): type -> fare per km or null
+export const CUSTOM_TYPES = new Map();
+export function isReservable(settings, type) { return settings.reservableTypes.includes(type) || CUSTOM_TYPES.has(type); }
 
 // fare share for a passenger by age: 1 = full, 0.5 = half (child)
 export function fareFactor(settings, age) {
@@ -186,7 +201,7 @@ export function cargoQuote(settings, { km, packages }) {
 export function ladiesSeatsFor(settings, layout) {
   const L = settings.ladiesSeats;
   if (!L?.enabled) return [];
-  const list = layout.kind === '2+2' ? L.seats2x2 : L.seats2x3;
+  const list = layout.kind === 'sleeper' ? (L.sleeperBerths || [1, 2, 3]) : layout.kind === '2+2' ? L.seats2x2 : L.seats2x3;
   return (list || []).map(Number).filter((n) => n >= 1 && n <= layout.total);
 }
 export const isSenior = (settings, age) => +age >= (settings.seniorCitizen?.minAge || 60);

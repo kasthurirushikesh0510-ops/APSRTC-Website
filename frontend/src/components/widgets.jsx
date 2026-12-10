@@ -124,25 +124,35 @@ export function PlaceInput({
 export function SeatMap({ layout, booked = [], selected = [], onToggle, max = 6, ladies = [] }) {
   const b = new Set(booked);
   const lady = new Set(ladies);
+  const word = layout.berth ? 'Berth' : 'Seat';
+  const seatBtn = (n, c) => n == null ? <span key={c} className="seat aisle" /> : (
+    <button key={c} type="button" className={'seat' + (layout.berth ? ' berth' : '') + (selected.includes(n) ? ' sel' : '') + (lady.has(n) ? ' ladies' : '')} disabled={b.has(n)}
+      title={lady.has(n) ? `${word} ${n} · reserved for women` : `${word} ${n}`}
+      aria-label={`${word} ${n}${lady.has(n) ? ' reserved for women' : ''}${b.has(n) ? ' booked' : selected.includes(n) ? ' selected' : ' available'}`}
+      onClick={() => { if (selected.includes(n) || selected.length < max) onToggle(n); }}>{n}</button>
+  );
+  const rowsOf = (rows) => rows.map((row, r) => <div className="seat-row" key={r}>{row.map(seatBtn)}</div>);
   return (
     <div>
-      <div className="bus-shell">
-        <div className="front">
-          <I.LuArmchair size={14} /> Driver
+      {layout.decks ? (
+        <div className="decks">
+          {layout.decks.map((d, i) => (
+            <div key={d.name} className="deck">
+              <div className="deck-name">{d.name} <span className="muted">· {d.from}–{d.to}</span></div>
+              <div className="bus-shell">
+                <div className="front">{i === 0 ? <><I.LuArmchair size={14} /> Driver</> : <>Front</>}</div>
+                {rowsOf(d.rows)}
+              </div>
+            </div>
+          ))}
         </div>
-
-        {layout.rows.map((row, r) => (
-          <div className="seat-row" key={r}>
-            {row.map((n, c) => n == null ? <span key={c} className="seat aisle" /> : (
-              <button key={c} type="button" className={'seat' + (selected.includes(n) ? ' sel' : '') + (lady.has(n) ? ' ladies' : '')} disabled={b.has(n)}
-                title={lady.has(n) ? `Seat ${n} · reserved for women` : `Seat ${n}`}
-                aria-label={`Seat ${n}${lady.has(n) ? ' reserved for women' : ''}${b.has(n) ? ' booked' : selected.includes(n) ? ' selected' : ' available'}`}
-                onClick={() => { if (selected.includes(n) || selected.length < max) onToggle(n); }}>{n}</button>
-            ))}
-          </div>
-        ))}
-      </div>
-      <div className="legend mt"><span><i /> Available</span>{ladies.length > 0 && <span><i className="lady" /> Ladies seat</span>}<span><i className="sel" /> Selected</span><span><i className="bk" /> Booked</span></div>
+      ) : (
+        <div className="bus-shell">
+          <div className="front"><I.LuArmchair size={14} /> Driver</div>
+          {rowsOf(layout.rows)}
+        </div>
+      )}
+      <div className="legend mt"><span><i /> Available</span>{ladies.length > 0 && <span><i className="lady" /> Ladies {word.toLowerCase()}</span>}<span><i className="sel" /> Selected</span><span><i className="bk" /> Booked</span></div>
     </div>
   );
 }
