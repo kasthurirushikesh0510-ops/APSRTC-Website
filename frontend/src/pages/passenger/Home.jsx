@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useApi, useRouter, Link, qs, todayIST, addDays, useTitle } from '../../lib/core.jsx';
 import { useLang } from '../../lib/i18n.jsx';
 import { I, Button, ButtonLink, Segmented, Accordion, Badge, Notice, DemoTag } from '../../components/ui.jsx';
@@ -45,8 +45,108 @@ export function SearchForm({ initial = {}, compact }) {
   );
 }
 
-const CITIES = [['Vijayawada', 16.51, 80.62], ['Visakhapatnam', 17.69, 83.22], ['Tirupati', 13.63, 79.42], ['Kurnool', 15.83, 78.04]];
+const CITIES = [
+  { name: 'Vijayawada', lat: 16.51, lon: 80.62, image: '/vijayawada.jpg', landmark: 'Prakasam Barrage', placement: 'bottom' },
+  { name: 'Visakhapatnam', lat: 17.69, lon: 83.22, image: '/visakhapatnam.jpg', landmark: 'RK Beach Coastline', placement: 'bottom-left' },
+  { name: 'Tirupati', lat: 13.63, lon: 79.42, image: '/tirupathi.jpg', landmark: 'Tirumala Temple', placement: 'top' },
+  { name: 'Kurnool', lat: 15.83, lon: 78.04, image: '/kurnool.jpg', landmark: 'Konda Reddy Fort', placement: 'top-right' },
+];
 const pos = (lat, lon) => ({ left: `${((lon - 76.6) / 8.3) * 100}%`, top: `${((19.3 - lat) / 6.9) * 100}%` });
+
+function HeroNetworkMap() {
+  const [activeCity, setActiveCity] = useState(null);
+  const [nudge, setNudge] = useState({ x: 0, y: 0 });
+  const popupRefs = useRef({});
+
+  const updateBounds = useCallback((cityName) => {
+    const el = cityName ? popupRefs.current[cityName] : null;
+    if (!el) {
+      setNudge({ x: 0, y: 0 });
+      return;
+    }
+    const prevX = el.style.getPropertyValue('--nudge-x');
+    const prevY = el.style.getPropertyValue('--nudge-y');
+    el.style.setProperty('--nudge-x', '0px');
+    el.style.setProperty('--nudge-y', '0px');
+    const rect = el.getBoundingClientRect();
+    el.style.setProperty('--nudge-x', prevX || '0px');
+    el.style.setProperty('--nudge-y', prevY || '0px');
+
+    const pad = 12;
+    const headerEl = document.querySelector('.header');
+    const minTop = headerEl ? Math.max(pad, headerEl.getBoundingClientRect().bottom + 8) : pad;
+    const maxBottom = window.innerHeight - pad;
+    const minLeft = pad;
+    const maxRight = window.innerWidth - pad;
+
+    let dx = 0;
+    let dy = 0;
+    if (rect.right > maxRight) dx = maxRight - rect.right;
+    else if (rect.left < minLeft) dx = minLeft - rect.left;
+    if (rect.bottom > maxBottom) dy = maxBottom - rect.bottom;
+    else if (rect.top < minTop) dy = minTop - rect.top;
+
+    setNudge({ x: Math.round(dx), y: Math.round(dy) });
+  }, []);
+
+  useLayoutEffect(() => {
+    updateBounds(activeCity);
+  }, [activeCity, updateBounds]);
+
+  useEffect(() => {
+    if (!activeCity) return undefined;
+    const onResize = () => updateBounds(activeCity);
+    window.addEventListener('resize', onResize);
+    window.addEventListener('scroll', onResize, { passive: true });
+    return () => {
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('scroll', onResize);
+    };
+  }, [activeCity, updateBounds]);
+
+  return (
+    <div className="hero-art">
+      <img className="hero-map-img" src="/network-art.png" alt="" aria-hidden="true" />
+      {CITIES.map((city) => {
+        const isActive = activeCity === city.name;
+        const popupStyle = isActive
+          ? { '--nudge-x': `${nudge.x}px`, '--nudge-y': `${nudge.y}px` }
+          : undefined;
+        return (
+          <div
+            key={city.name}
+            className={'city-pin' + (isActive ? ' is-active' : '')}
+            style={pos(city.lat, city.lon)}
+            onMouseEnter={() => setActiveCity(city.name)}
+            onMouseLeave={() => setActiveCity((cur) => (cur === city.name ? null : cur))}
+          >
+            <button
+              type="button"
+              className="city-trigger"
+              aria-label={`${city.name} — ${city.landmark}`}
+              aria-expanded={isActive}
+              onFocus={() => setActiveCity(city.name)}
+              onBlur={() => setActiveCity((cur) => (cur === city.name ? null : cur))}
+            >
+              <span className="city-dot" aria-hidden="true" />
+              <span className="city-label">{city.name}</span>
+            </button>
+            <div
+              ref={(node) => { popupRefs.current[city.name] = node; }}
+              className={`city-popup-pos place-${city.placement}`}
+              style={popupStyle}
+              aria-hidden={!isActive}
+            >
+              <div className="city-popup" role="tooltip">
+                <img className="city-popup-img" src={city.image} alt={`${city.name} — ${city.landmark}`} loading="eager" decoding="async" />
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 export default function Home() {
   useTitle();
@@ -79,10 +179,7 @@ export default function Home() {
               </>
             )}
           </div>
-          <div className="hero-art" aria-hidden="true">
-            <img src="/network-art.png" alt="" />
-            {CITIES.map(([n, la, lo]) => <React.Fragment key={n}><span className="city-dot" style={pos(la, lo)} /><span className="city-label" style={pos(la, lo)}>{n}</span></React.Fragment>)}
-          </div>
+          <HeroNetworkMap />
         </div>
       </section>
 
