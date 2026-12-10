@@ -67,9 +67,9 @@ passengerRoutes(app, ctx);
 logisticsRoutes(app, ctx);
 adminRoutes(app, ctx);
 
-app.static(path.join(RUNTIME, 'uploads'), { prefix: '/uploads/', maxAge: 86400 });
-app.static(path.join(DATA, 'media'), { prefix: '/media/', maxAge: 86400 });
-app.static(path.join(ROOT, 'frontend', 'dist'), { prefix: '/', spaFallback: true, maxAge: 3600 });
+app.static(path.join(RUNTIME, 'uploads'), { prefix: '/uploads/' });
+app.static(path.join(DATA, 'media'), { prefix: '/media/' });
+app.static(path.join(ROOT, 'frontend', 'dist'), { prefix: '/', spaFallback: true });
 
 const PORT = +process.env.PORT || 4000;
 

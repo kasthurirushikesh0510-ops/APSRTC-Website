@@ -3,8 +3,10 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
+import zlib from 'node:zlib';
 
 const PORT = 4100 + Math.floor(Math.random() * 500);
 const BASE = `http://localhost:${PORT}`;
@@ -192,4 +194,98 @@ test('admin RBAC: logistics officer cannot read bookings; support sees masked da
   assert.match(r.body, /^pnr,/);
   const audit = await a.req('/api/admin/r/audit?pageSize=50');
   assert.ok(audit.body.items.some((x) => x.action === 'report.bookings'));
+});
+
+function rawGet(p, headers = {}) {
+  return new Promise((resolve, reject) => {
+    const req = http.get(BASE + p, { headers }, (res) => {
+      const chunks = [];
+      res.on('data', (c) => chunks.push(c));
+      res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks) }));
+    });
+    req.on('error', reject);
+  });
+}
+
+test('static caching: ETag 304, Cache-Control rules, and HEAD', async () => {
+  const html = await rawGet('/', { 'accept-encoding': 'identity' });
+  assert.equal(html.status, 200);
+  assert.equal(html.headers['cache-control'], 'no-cache');
+  assert.ok(html.headers.etag && html.headers['last-modified']);
+
+  const reval = await rawGet('/', { 'if-none-match': html.headers.etag });
+  assert.equal(reval.status, 304);
+  assert.equal(reval.body.length, 0);
+
+  const jsMatch = html.body.toString('utf8').match(/\/assets\/app-[A-Za-z0-9_-]+\.js/);
+  assert.ok(jsMatch, 'index.html references hashed app entry JS');
+  const jsUrl = jsMatch[0];
+
+  const asset = await rawGet(jsUrl, { 'accept-encoding': 'identity' });
+  assert.equal(asset.status, 200);
+  assert.match(asset.headers['cache-control'], /max-age=31536000/);
+  assert.match(asset.headers['cache-control'], /immutable/);
+  assert.ok(asset.headers.etag);
+
+  const asset304 = await rawGet(jsUrl, { 'if-none-match': asset.headers.etag });
+  assert.equal(asset304.status, 304);
+  assert.equal(asset304.body.length, 0);
+
+  const head = await new Promise((resolve, reject) => {
+    const req = http.request(BASE + jsUrl, { method: 'HEAD', headers: { 'accept-encoding': 'br' } }, (res) => {
+      const chunks = [];
+      res.on('data', (c) => chunks.push(c));
+      res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks) }));
+    });
+    req.on('error', reject);
+    req.end();
+  });
+  assert.equal(head.status, 200);
+  assert.equal(head.headers['content-encoding'], 'br');
+  assert.equal(head.body.length, 0);
+
+  const logo = await rawGet('/logo.png');
+  assert.equal(logo.status, 200);
+  assert.equal(logo.headers['cache-control'], 'public, max-age=604800');
+});
+
+test('static brotli compression and direct .br/.gz & traversal blocks', async () => {
+  const distHtml = fs.readFileSync(path.join(process.cwd(), 'frontend/dist/index.html'), 'utf8');
+  const jsPath = distHtml.match(/\/assets\/app-[A-Za-z0-9_-]+\.js/)[0];
+  const origBytes = fs.readFileSync(path.join(process.cwd(), 'frontend/dist', jsPath));
+
+  const brRes = await rawGet(jsPath, { 'accept-encoding': 'gzip, br' });
+  assert.equal(brRes.status, 200);
+  assert.equal(brRes.headers['content-encoding'], 'br');
+  assert.equal(brRes.headers['content-type'], 'text/javascript; charset=utf-8');
+  assert.equal(brRes.headers.vary, 'Accept-Encoding');
+  assert.equal(Number(brRes.headers['content-length']), brRes.body.length);
+  assert.ok(brRes.body.length < origBytes.length);
+  assert.deepEqual(zlib.brotliDecompressSync(brRes.body), origBytes);
+
+  assert.equal((await rawGet(jsPath + '.br')).status, 404);
+  assert.equal((await rawGet(jsPath + '.gz')).status, 404);
+  assert.equal((await rawGet('/..%2f..%2fpackage.json')).status, 404);
+});
+
+test('public API cache-control and optional gzip compression', async () => {
+  const health = await rawGet('/api/health');
+  assert.equal(health.headers['cache-control'], 'no-store');
+
+  for (const ep of ['/api/network/summary', '/api/places?q=Vijayawada', '/api/demo/showcase']) {
+    const r = await rawGet(ep);
+    assert.equal(r.status, 200);
+    assert.equal(r.headers['cache-control'], 'public, max-age=60');
+  }
+
+  const small = await rawGet('/api/network/summary', { 'accept-encoding': 'gzip' });
+  assert.equal(small.headers['content-encoding'], undefined, 'responses <= 1 KB are not gzipped');
+
+  const gz = await rawGet('/api/timetable', { 'accept-encoding': 'gzip' });
+  assert.equal(gz.status, 200);
+  assert.equal(gz.headers['cache-control'], 'no-store');
+  assert.equal(gz.headers['content-encoding'], 'gzip');
+  assert.equal(gz.headers.vary, 'Accept-Encoding');
+  const parsed = JSON.parse(zlib.gunzipSync(gz.body).toString('utf8'));
+  assert.ok(Array.isArray(parsed.items) && parsed.items.length > 0);
 });
