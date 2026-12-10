@@ -1,0 +1,13 @@
+[
+  {
+    "id": "DEMO-VENNELA-1",
+    "serviceNumber": "778y82y8",
+    "type": "VENNELA AC SLEEPER",
+    "depot": "Vijayawada",
+    "stops": ["Vijayawada, 21:00", "Rajamahendravaram, 23:45", "Annavaram, 01:30", "Visakhapatnam, 03:45"],
+    "runsFrom": null,
+    "runsUntil": null,
+    "farePerKm": 2.5,
+    "active": true
+  }
+]
