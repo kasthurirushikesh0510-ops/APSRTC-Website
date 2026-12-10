@@ -17,9 +17,9 @@ export function publicRoutes(app, ctx) {
     if (process.env.DEMO_MODE === 'false') throw new HttpError(404, 'Not found');
     const s = db.getDoc('showcase') || {};
     const awbs = ['IN_TRANSIT', 'DELIVERED', 'BOOKED', 'OUT_FOR_DELIVERY'].map((st) => db.findOne('shipments', (x) => x.status === st)?.awb).filter(Boolean);
-    res.json({ ...s, awbs });
+    res.json({ ...s, awbs }, { cache: 'public, max-age=60' });
   });
-  app.get('/api/places', (req, res) => res.json(net.suggest(req.query.q, Math.min(15, +req.query.limit || 8))));
+  app.get('/api/places', (req, res) => res.json(net.suggest(req.query.q, Math.min(15, +req.query.limit || 8)), { cache: 'public, max-age=60' }));
 
   // ---------- passenger search ----------
   app.get('/api/search', (req, res) => {
@@ -65,7 +65,7 @@ export function publicRoutes(app, ctx) {
     const list = net.timetable({ kind: q.kind || 'all', from: q.from, to: q.to, type: q.type, depot: q.depot, after: toMin(q.after), before: toMin(q.before), q: q.q, number: q.number });
     res.json({ ...paginate(list, q), types: net.types.filter((t) => t !== 'PARKING'), notice: net.summary.source });
   });
-  app.get('/api/network/summary', (req, res) => res.json({ ...net.summary, typeCounts: net.typeCounts }));
+  app.get('/api/network/summary', (req, res) => res.json({ ...net.summary, typeCounts: net.typeCounts }, { cache: 'public, max-age=60' }));
 
   // ---------- tracking (simulated) ----------
   app.get('/api/track/find', (req, res) => {
