@@ -1,5 +1,6 @@
 import React from 'react';
-import { money, fmtDate } from '../lib/core.jsx';
+import { money } from '../lib/core.jsx';
+import { useLang } from '../lib/i18n.jsx';
 import { qrSvgPath } from '../lib/qr.js';
 import { Badge, StatusBadge } from './ui.jsx';
 import { BrandMark } from './Art.jsx';
@@ -7,13 +8,15 @@ import { BrandMark } from './Art.jsx';
 // ---------- QR ----------
 
 export function QR({ text, size = 168 }) {
+  const { t } = useLang();
   const { d, view } = qrSvgPath(text);
-  return <svg width={size} height={size} viewBox={`0 0 ${view} ${view}`} role="img" aria-label="QR code" shapeRendering="crispEdges" style={{ background: '#fff' }}><path d={d} fill="#4A1C07" /></svg>;
+  return <svg width={size} height={size} viewBox={`0 0 ${view} ${view}`} role="img" aria-label={t('qrCodeAria')} shapeRendering="crispEdges" style={{ background: '#fff' }}><path d={d} fill="#4A1C07" /></svg>;
 }
 
 // ---------- ticket ----------
 
 export function Ticket({ b }) {
+  const { t, tx, tp, tfmtDate } = useLang();
   const payload =
     `APSRTC-ETICKET|PNR:${b.pnr}|TKT:${b.ticket?.number || '-'}|` +
     b.legs.map((L) =>
@@ -26,18 +29,18 @@ export function Ticket({ b }) {
 
   return (
     <div className="ticket">
-      <div className="watermark">DEMO</div>
+      <div className="watermark">{t('demo').toUpperCase()}</div>
 
       <div className="ticket-head">
         <div className="row" style={{ gap: 12 }}>
           <BrandMark size={36} onDark />
-          <div><h2>APSRTC e-Ticket</h2><div className="small" style={{ color: '#FFE0C2' }}>Electronic Reservation · {b.tripType === 'ROUND_TRIP' ? 'Round trip' : 'One way'}</div></div>
+          <div><h2>{t('eticketTitle')}</h2><div className="small" style={{ color: '#FFE0C2' }}>{t('elecReservation')} · {b.tripType === 'ROUND_TRIP' ? t('roundTrip') : t('oneWay')}</div></div>
         </div>
-        <div className="right"><div className="xs" style={{ color: '#FFE0C2' }}>PNR / Booking reference</div><div className="mono bold" style={{ fontSize: 22 }}>{b.pnr}</div></div>
+        <div className="right"><div className="xs" style={{ color: '#FFE0C2' }}>{t('pnrRef')}</div><div className="mono bold" style={{ fontSize: 22 }}>{b.pnr}</div></div>
       </div>
 
       <div className="ticket-demo">
-        DEMO ONLY – NOT VALID FOR TRAVEL
+        {t('demoNotValid')}
       </div>
 
       <div className="ticket-body">
@@ -47,7 +50,7 @@ export function Ticket({ b }) {
             <StatusBadge status={b.status} />
 
             <span className="small muted">
-              Ticket no.{' '}
+              {t('ticketNo')}{' '}
               <b className="mono">
                 {b.ticket?.number || '—'}
               </b>
@@ -60,12 +63,12 @@ export function Ticket({ b }) {
               <div className="row between wrap">
                 <span className="badge">
                   {L.role === 'return'
-                    ? 'Return journey'
-                    : 'Onward journey'}
+                    ? t('returnJourney')
+                    : t('onwardJourney')}
                 </span>
 
                 <span className="small muted">
-                  {fmtDate(L.date, {
+                  {tfmtDate(L.date, {
                     weekday: 'short',
                     day: 'numeric',
                     month: 'short',
@@ -77,33 +80,33 @@ export function Ticket({ b }) {
               <div className="timeline mt">
                 <div>
                   <div className="t">{L.board.time}</div>
-                  <div className="p">{L.board.name}</div>
+                  <div className="p">{tp(L.board.name)}</div>
                 </div>
 
                 <div className="mid">
-                  {L.typeLabel}
+                  {tx(L.typeLabel)}
                   <div className="bar" />
-                  Service {L.serviceNumber}
+                  {t('serviceWord')} {L.serviceNumber}
                 </div>
 
                 <div className="right">
                   <div className="t">{L.alight.time}</div>
-                  <div className="p">{L.alight.name}</div>
+                  <div className="p">{tp(L.alight.name)}</div>
                 </div>
               </div>
               <div className="row wrap small mt" style={{ gap: 18 }}>
-                <span><span className="muted">Seats</span> <b>{L.seats.map((s, i) => b.passengers[i]?.status === 'CANCELLED' ? null : s + ((L.ladiesSeats || []).includes(s) ? ' ♀' : '')).filter(Boolean).join(', ') || '—'}</b>{(L.ladiesSeats || []).length > 0 && <span className="xs muted"> (♀ ladies seat)</span>}</span>
-                <span><span className="muted">Route</span> <b>{L.origin} → {L.destination}</b></span>
-                <span><span className="muted">Distance</span> <b>~{L.distanceKm} km</b></span>
+                <span><span className="muted">{t('seatsWord')}</span> <b>{L.seats.map((s, i) => b.passengers[i]?.status === 'CANCELLED' ? null : s + ((L.ladiesSeats || []).includes(s) ? ' ♀' : '')).filter(Boolean).join(', ') || '—'}</b>{(L.ladiesSeats || []).length > 0 && <span className="xs muted"> {t('ladiesSeatParen')}</span>}</span>
+                <span><span className="muted">{t('routeWord')}</span> <b>{tp(L.origin)} → {tp(L.destination)}</b></span>
+                <span><span className="muted">{t('distanceWord')}</span> <b>~{L.distanceKm} km</b></span>
               </div>
             </div>
           ))}
 
           <table className="table" style={{ fontSize: 13.5 }}>
-            <thead><tr><th>Passenger</th><th>Age</th><th>Gender</th><th>Seat</th><th>Status</th></tr></thead>
-            <tbody>{b.passengers.map((p, i) => <tr key={p.id}><td className="bold">{p.name}{(p.senior ?? p.age >= 60) && <> <Badge tone="gold">Senior citizen</Badge></>}{p.fareType === 'CHILD' && <> <Badge tone="blue">Child fare</Badge></>}</td><td>{p.age}</td><td>{{ F: 'Female', M: 'Male', O: 'Other' }[p.gender]}</td><td className="mono">{b.legs.map((L) => L.seats[i] ? L.seats[i] + ((L.ladiesSeats || []).includes(L.seats[i]) ? ' ♀' : '') : '—').join(' / ')}</td><td><StatusBadge status={p.status} /></td></tr>)}</tbody>
+            <thead><tr><th>{t('passengerCol')}</th><th>{t('ageCol')}</th><th>{t('genderCol')}</th><th>{t('seatCol')}</th><th>{t('statusCol')}</th></tr></thead>
+            <tbody>{b.passengers.map((p, i) => <tr key={p.id}><td className="bold">{p.name}{(p.senior ?? p.age >= 60) && <> <Badge tone="gold">{t('seniorCitizen')}</Badge></>}{p.fareType === 'CHILD' && <> <Badge tone="blue">{t('childFare')}</Badge></>}</td><td>{p.age}</td><td>{{ F: t('female'), M: t('male'), O: t('otherGender') }[p.gender]}</td><td className="mono">{b.legs.map((L) => L.seats[i] ? L.seats[i] + ((L.ladiesSeats || []).includes(L.seats[i]) ? ' ♀' : '') : '—').join(' / ')}</td><td><StatusBadge status={p.status} /></td></tr>)}</tbody>
           </table>
-          {b.infants?.length > 0 && <div className="small mt"><b>Children under 5 (free, no seat):</b> {b.infants.map((c) => `${c.name} (${c.age})`).join(', ')}</div>}
+          {b.infants?.length > 0 && <div className="small mt"><b>{t('childrenUnder5Free')}</b> {b.infants.map((c) => `${c.name} (${c.age})`).join(', ')}</div>}
         </div>
 
         <div className="ticket-side">
@@ -112,13 +115,13 @@ export function Ticket({ b }) {
           </div>
 
           <div className="xs muted mt">
-            QR encodes demo booking data only
+            {t('qrDemoOnly')}
           </div>
 
           <hr className="divider" />
 
           <div className="xs muted">
-            Amount paid (demo)
+            {t('amountPaidDemo')}
           </div>
 
           <div className="price">
@@ -127,23 +130,23 @@ export function Ticket({ b }) {
 
           <div className="xs muted">
             {b.payment?.method
-              ? `via ${b.payment.method}`
+              ? t('viaMethod', { m: b.payment.method })
               : ''}
 
             {b.fare.discountApplied
-              ? ' · return discount applied'
+              ? ` · ${t('returnDiscountApplied')}`
               : ''}
           </div>
 
           <div className="xs muted mt">
-            {active.length} active passenger(s)
+            {t('activePassengers', { n: active.length })}
           </div>
 
           <div
             className="xs mt"
             style={{ color: 'var(--red)', fontWeight: 700 }}
           >
-            Not valid for travel
+            {t('notValidTravel')}
           </div>
         </div>
       </div>
