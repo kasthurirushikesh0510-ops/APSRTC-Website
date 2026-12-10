@@ -1,4 +1,3 @@
-
 import React, { useEffect, useRef, useState } from 'react';
 import { api, useDebounced, useOutside, money, fmtDate, Link, useRouter } from '../lib/core.jsx';
 import { useLang, LANGS } from '../lib/i18n.jsx';
@@ -310,11 +309,60 @@ const GREET = {
   hi: 'नमस्ते! मैं APSRTC मित्र हूँ। शहरों के बीच बसें, टिकट, रद्दीकरण, कार्गो, बस पास या पर्यटन के बारे में पूछें। (प्रोटोटाइप सहायक)',
 };
 
+const GREET_SPEECH = {
+  en: 'Namaskaram! I am APSRTC Mitra. Ask me about buses between towns, tickets, cancellations, cargo, bus passes or tourism.',
+
+  te: 'నమస్కారం! నేను ఏపీఎస్‌ఆర్టీసీ మిత్రను. పట్టణాల మధ్య బస్సులు, టికెట్లు, రద్దు, కార్గో, బస్ పాస్ లేదా పర్యాటకం గురించి అడగండి.',
+
+  hi: 'नमस्ते! मैं एपीएसआरटीसी मित्र हूँ। शहरों के बीच बसें, टिकट, रद्दीकरण, कार्गो, बस पास या पर्यटन के बारे में पूछें।',
+};
+
 const PH = {
   en: 'Type your question…',
   te: 'మీ ప్రశ్న టైప్ చేయండి…',
   hi: 'अपना प्रश्न लिखें…'
 };
+
+const MALE_VOICE_RE = /\b(male|ravi|prabhat|mohan|madhur|hemant|rishi|david|mark|george|daniel|guy|ryan|andrew|brian|christopher|eric|roger|steffan|thomas|oliver|james|alex|fred|aaron|arthur|gordon|liam|martin|nathan|peter|sanjay|valluvar)\b/i;
+
+const FEMALE_VOICE_RE = /\b(female|woman|neerja|heera|swara|kalpana|shruti|chitra|veena|lekha|vani|geeta|priya|neha|kavya|kavitha|ishita|ritu|pooja|simran|shreya|roopa|tanya|suhani|rupali|niharika|ananya|zira|hazel|susan|samantha|karen|moira|tessa|victoria|kate|serena|aria|jenny|ava|emma|sonia|libby|natasha|clara|catherine|martha)\b|google\s*us\s*english|google\s*हिन्दी|google\s*తెలుగు/i;
+
+function pickFemaleVoice(voices, replyLang, locale) {
+  if (!Array.isArray(voices) || !voices.length) return null;
+
+  const nonMale = voices.filter((v) => !MALE_VOICE_RE.test(v.name || ''));
+  const exact = nonMale.filter(
+    (v) => (v.lang || '').toLowerCase() === locale.toLowerCase()
+  );
+  const prefix = nonMale.filter(
+    (v) => (v.lang || '').toLowerCase().split(/[-_]/)[0] === replyLang
+  );
+
+  return (
+    exact.find((v) => FEMALE_VOICE_RE.test(v.name || '')) ||
+    prefix.find((v) => FEMALE_VOICE_RE.test(v.name || '')) ||
+    null
+  );
+}
+
+function cleanSpeechFallback(rawText, lang = 'en') {
+  let s = String(rawText ?? '').trim();
+  if (!s) return '';
+
+  s = s.replace(/https?:\/\/\S+|www\.\S+/gi, '');
+  s = s.replace(/\b[\w.+-]+@[\w-]+\.[\w.-]+\b/g, '');
+  s = s.replace(/\b(?:category not specified|not available|undefined|null|n\/a)\b/gi, '');
+  s = s.replace(/\b(?:from timetable dataset|source timetable dataset|in the dataset|community dataset\s*\(unofficial\))\b/gi, '');
+  s = s.replace(/\((?:unofficial|demo|simulated tracking|prototype[^)]*)\)/gi, '');
+  s = s.replace(/#\s*(\d+)/g, '$1');
+  s = s.replace(/→/g, { en: ' to ', te: ' నుండి ', hi: ' से ' }[lang] || ' to ');
+  s = s.replace(/[•·*_~|"“”]/g, ' ');
+  s = s.replace(/;\s*/g, ', ');
+  s = s.replace(/\s+[-–—]\s+/g, ', ');
+  s = s.replace(/\s*,\s*,+/g, ',');
+  s = s.replace(/\s+/g, ' ').trim();
+  return s.replace(/^[,.\s]+/, '');
+}
 
 // Detect the language of each chatbot response.
 
@@ -349,6 +397,7 @@ export function MitraChat({ embedded, onClose }) {
   const [msgs, setMsgs] = useState(() => [{
     role: 'bot',
     text: GREET[siteLang],
+    speechText: GREET_SPEECH[siteLang],
     lang: siteLang
   }]);
 
@@ -419,7 +468,16 @@ export function MitraChat({ embedded, onClose }) {
   };
 
   useEffect(() => {
-    window.speechSynthesis?.getVoices();
+    const synth = typeof window !== 'undefined' ? window.speechSynthesis : null;
+    if (synth) {
+      synth.getVoices();
+      const onVoices = () => synth.getVoices();
+      synth.addEventListener?.('voiceschanged', onVoices);
+      return () => {
+        synth.removeEventListener?.('voiceschanged', onVoices);
+        stopSpeaking();
+      };
+    }
 
     return () => {
       stopSpeaking();
@@ -438,6 +496,7 @@ export function MitraChat({ embedded, onClose }) {
       {
         role: 'bot',
         text: GREET[l],
+        speechText: GREET_SPEECH[l],
         lang: l
       }
     ]);
@@ -462,15 +521,7 @@ export function MitraChat({ embedded, onClose }) {
 
     const voices = synth?.getVoices() || [];
 
-    const voice =
-      voices.find(
-        (v) =>
-          v.lang.toLowerCase() === locale.toLowerCase()
-      ) ||
-      voices.find(
-        (v) =>
-          v.lang.toLowerCase().split('-')[0] === replyLang
-      );
+    const voice = pickFemaleVoice(voices, replyLang, locale);
 
     const job = {
       controller: null,
@@ -489,8 +540,8 @@ export function MitraChat({ embedded, onClose }) {
       hi: 'वॉइस सेवा अभी उपलब्ध नहीं है। कृपया पुनः प्रयास करें।'
     };
 
-    // Use a matching browser voice.
-    // Never fall back to an incorrect English voice.
+    // Use a matching female browser voice when available;
+    // otherwise fall back to the female cloud voice.
 
     if (voice && synth) {
       const u = new SpeechSynthesisUtterance(t);
@@ -529,7 +580,9 @@ export function MitraChat({ embedded, onClose }) {
 
     if (
       link?.startsWith('/ticket-status') ||
-      link?.startsWith('/logistics/track?')
+      link?.startsWith('/logistics/track?') ||
+      /\bDM\d{8}\b/i.test(t) ||
+      /\p{Nd}{10,}/u.test(t)
     ) {
       setVoiceError(errors[replyLang]);
       speechJob.current = null;
@@ -664,11 +717,17 @@ const blob = new Blob(
         r.locale || r.lang
       );
 
+      const speechText =
+        typeof r.speechText === 'string' && r.speechText.trim()
+          ? r.speechText.trim()
+          : cleanSpeechFallback(r.reply, replyLang);
+
       setMsgs((l) => [
         ...l,
         {
           role: 'bot',
           text: r.reply,
+          speechText,
           link: r.link,
           cards: r.cards,
           source: r.source,
@@ -677,16 +736,18 @@ const blob = new Blob(
       ]);
 
       if (speakOnRef.current) {
-        speak(r.reply, replyLang, r.link);
+        speak(speechText, replyLang, r.link);
       }
 
     } catch (e) {
+      const errLang = getReplyLanguage(e.message);
       setMsgs((l) => [
         ...l,
         {
           role: 'bot',
           text: e.message,
-          lang: getReplyLanguage(e.message)
+          speechText: cleanSpeechFallback(e.message, errLang),
+          lang: errLang
         }
       ]);
 
@@ -877,12 +938,12 @@ const blob = new Blob(
                     }
                   >
                     <span>
-                      <b>{c.depart}</b>
-                      {' '}{c.type} #{c.number}
+                      <b>{c.depart}{c.arrive ? `–${c.arrive}` : ''}</b>
+                      {c.type ? ` · ${c.type}` : ''} #{c.number}
                     </span>
 
                     <span>
-                      {c.board} →
+                      {c.board}{c.alight ? ` → ${c.alight}` : ' →'}
                     </span>
                   </Link>
                 ))}
@@ -917,7 +978,11 @@ const blob = new Blob(
                 {canSpeak && (
                   <button
                     onClick={() =>
-                      speak(m.text, m.lang, m.link)
+                      speak(
+                        m.speechText || cleanSpeechFallback(m.text, m.lang),
+                        m.lang,
+                        m.link
+                      )
                     }
                     aria-label="Read aloud"
                     title="Read aloud"

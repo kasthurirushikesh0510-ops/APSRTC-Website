@@ -199,25 +199,520 @@ function localPlace(name, lang) {
   );
 }
 
-const SERVICE_LABELS = {
-  'ordinary': ['సాధారణ బస్సు', 'साधारण बस'],
-  'express': ['ఎక్స్‌ప్రెస్', 'एक्सप्रेस'],
-  'super luxury': ['సూపర్ లగ్జరీ', 'सुपर लग्जरी'],
-  'deluxe': ['డీలక్స్', 'डीलक्स'],
-  'ultra deluxe': ['అల్ట్రా డీలక్స్', 'अल्ट्रा डीलक्स'],
-  'garuda': ['గరుడ', 'गरुड़'],
-  'garuda plus': ['గరుడ ప్లస్', 'गरुड़ प्लस'],
-  'amaravathi': ['అమరావతి', 'अमरावती'],
-  'amaravati': ['అమరావతి', 'अमरावती'],
-  'indra': ['ఇంద్ర', 'इंद्र'],
-  'pallevelugu': ['పల్లె వెలుగు', 'पल्ले वेलुगु'],
-  'palle velugu': ['పల్లె వెలుగు', 'पल्ले वेलुगु'],
-  'sapthagiri': ['సప్తగిరి', 'सप्तगिरि'],
-  'metro express': ['మెట్రో ఎక్స్‌ప్రెస్', 'मेट्रो एक्सप्रेस'],
-  'night rider': ['నైట్ రైడర్', 'नाइट राइडर'],
-  'ac sleeper': ['ఏసీ స్లీపర్', 'एसी स्लीपर'],
-  'non ac sleeper': ['నాన్ ఏసీ స్లీపర్', 'नॉन एसी स्लीपर'],
+// Natural category labels for dataset service types and route descriptors.
+const CATEGORY_MAP = {
+  'PALLEVELUGU': {
+    en: 'Pallevelugu',
+    speechEn: 'Palle Velugu',
+    te: 'పల్లెవెలుగు',
+    speechTe: 'పల్లె వెలుగు',
+    hi: 'पल्लेवेलुगु',
+    speechHi: 'पल्ले वेलुगु',
+  },
+  'PALLE VELUGU': {
+    en: 'Pallevelugu',
+    speechEn: 'Palle Velugu',
+    te: 'పల్లెవెలుగు',
+    speechTe: 'పల్లె వెలుగు',
+    hi: 'पल्लेवेलुगु',
+    speechHi: 'पल्ले वेलुगु',
+  },
+  'ULTRA PALLEVELUGU': {
+    en: 'Ultra Pallevelugu',
+    speechEn: 'Ultra Palle Velugu',
+    te: 'అల్ట్రా పల్లెవెలుగు',
+    speechTe: 'అల్ట్రా పల్లె వెలుగు',
+    hi: 'अल्ट्रा पल्लेवेलुगु',
+    speechHi: 'अल्ट्रा पल्ले वेलुगु',
+  },
+  'CITY ORDINARY': {
+    en: 'City Ordinary',
+    speechEn: 'City Ordinary',
+    te: 'సిటీ ఆర్డినరీ',
+    speechTe: 'సిటీ ఆర్డినరీ',
+    hi: 'सिटी ऑर्डिनरी',
+    speechHi: 'सिटी ऑर्डिनरी',
+  },
+  'ORDINARY': {
+    en: 'Ordinary',
+    speechEn: 'Ordinary',
+    te: 'సాధారణ బస్సు',
+    speechTe: 'సాధారణ బస్సు',
+    hi: 'साधारण बस',
+    speechHi: 'साधारण बस',
+  },
+  'EXPRESS': {
+    en: 'Express',
+    speechEn: 'Express',
+    te: 'ఎక్స్‌ప్రెస్',
+    speechTe: 'ఎక్స్‌ప్రెస్',
+    hi: 'एक्सप्रेस',
+    speechHi: 'एक्सप्रेस',
+  },
+  'METRO EXPRESS': {
+    en: 'Metro Express',
+    speechEn: 'Metro Express',
+    te: 'మెట్రో ఎక్స్‌ప్రెస్',
+    speechTe: 'మెట్రో ఎక్స్‌ప్రెస్',
+    hi: 'मेट्रो एक्सप्रेस',
+    speechHi: 'मेट्रो एक्सप्रेस',
+  },
+  'SAPTAGIRI EXPRESS': {
+    en: 'Sapthagiri Express',
+    speechEn: 'Sapthagiri Express',
+    te: 'సప్తగిరి ఎక్స్‌ప్రెస్',
+    speechTe: 'సప్తగిరి ఎక్స్‌ప్రెస్',
+    hi: 'सप्तगिरि एक्सप्रेस',
+    speechHi: 'सप्तगिरि एक्सप्रेस',
+  },
+  'SAPTHAGIRI EXPRESS': {
+    en: 'Sapthagiri Express',
+    speechEn: 'Sapthagiri Express',
+    te: 'సప్తగిరి ఎక్స్‌ప్రెస్',
+    speechTe: 'సప్తగిరి ఎక్స్‌ప్రెస్',
+    hi: 'सप्तगिरि एक्सप्रेस',
+    speechHi: 'सप्तगिरि एक्सप्रेस',
+  },
+  'SAPTHAGIRI': {
+    en: 'Sapthagiri Express',
+    speechEn: 'Sapthagiri Express',
+    te: 'సప్తగిరి ఎక్స్‌ప్రెస్',
+    speechTe: 'సప్తగిరి ఎక్స్‌ప్రెస్',
+    hi: 'सप्तगिरि एक्सप्रेस',
+    speechHi: 'सप्तगिरि एक्सप्रेस',
+  },
+  'SAPTAGIRI': {
+    en: 'Sapthagiri Express',
+    speechEn: 'Sapthagiri Express',
+    te: 'సప్తగిరి ఎక్స్‌ప్రెస్',
+    speechTe: 'సప్తగిరి ఎక్స్‌ప్రెస్',
+    hi: 'सप्तगिरि एक्सप्रेस',
+    speechHi: 'सप्तगिरि एक्सप्रेस',
+  },
+  'DELUXE': {
+    en: 'Deluxe',
+    speechEn: 'Deluxe',
+    te: 'డీలక్స్',
+    speechTe: 'డీలక్స్',
+    hi: 'डीलक्स',
+    speechHi: 'डीलक्स',
+  },
+  'ULTRA DELUXE': {
+    en: 'Ultra Deluxe',
+    speechEn: 'Ultra Deluxe',
+    te: 'అల్ట్రా డీలక్స్',
+    speechTe: 'అల్ట్రా డీలక్స్',
+    hi: 'अल्ट्रा डीलक्स',
+    speechHi: 'अल्ट्रा डीलक्स',
+  },
+  'ULTRA DELUXE-TEN': {
+    en: 'Ultra Deluxe',
+    speechEn: 'Ultra Deluxe',
+    te: 'అల్ట్రా డీలక్స్',
+    speechTe: 'అల్ట్రా డీలక్స్',
+    hi: 'अल्ट्रा डीलक्स',
+    speechHi: 'अल्ट्रा डीलक्स',
+  },
+  'SUPER LUXURY': {
+    en: 'Super Luxury',
+    speechEn: 'Super Luxury',
+    te: 'సూపర్ లగ్జరీ',
+    speechTe: 'సూపర్ లగ్జరీ',
+    hi: 'सुपर लग्जरी',
+    speechHi: 'सुपर लग्जरी',
+  },
+  'INDRA AC': {
+    en: 'Indra AC',
+    speechEn: 'Indra A C',
+    te: 'ఇంద్ర ఏసీ',
+    speechTe: 'ఇంద్ర ఏసీ',
+    hi: 'इंद्र एसी',
+    speechHi: 'इंद्र एसी',
+  },
+  'INDRA': {
+    en: 'Indra',
+    speechEn: 'Indra',
+    te: 'ఇంద్ర',
+    speechTe: 'ఇంద్ర',
+    hi: 'इंद्र',
+    speechHi: 'इंद्र',
+  },
+  'GARUDA': {
+    en: 'Garuda',
+    speechEn: 'Garuda',
+    te: 'గరుడ',
+    speechTe: 'గరుడ',
+    hi: 'गरुड़',
+    speechHi: 'गरुड़',
+  },
+  'GARUDA PLUS': {
+    en: 'Garuda Plus',
+    speechEn: 'Garuda Plus',
+    te: 'గరుడ ప్లస్',
+    speechTe: 'గరుడ ప్లస్',
+    hi: 'गरुड़ प्लस',
+    speechHi: 'गरुड़ प्लस',
+  },
+  'AMARAVATHI MULTIAXLE AC': {
+    en: 'Amaravathi Multi-axle AC',
+    speechEn: 'Amaravathi Multi-axle A C',
+    te: 'అమరావతి మల్టీయాక్సిల్ ఏసీ',
+    speechTe: 'అమరావతి మల్టీయాక్సిల్ ఏసీ',
+    hi: 'अमरावती मल्टीएक्सल एसी',
+    speechHi: 'अमरावती मल्टीएक्सल एसी',
+  },
+  'AMARAVATHI': {
+    en: 'Amaravathi',
+    speechEn: 'Amaravathi',
+    te: 'అమరావతి',
+    speechTe: 'అమరావతి',
+    hi: 'अमरावती',
+    speechHi: 'अमरावती',
+  },
+  'AMARAVATI': {
+    en: 'Amaravati',
+    speechEn: 'Amaravati',
+    te: 'అమరావతి',
+    speechTe: 'అమరావతి',
+    hi: 'अमरावती',
+    speechHi: 'अमरावती',
+  },
+  'METRO LUXURY A/C': {
+    en: 'Metro Luxury AC',
+    speechEn: 'Metro Luxury A C',
+    te: 'మెట్రో లగ్జరీ ఏసీ',
+    speechTe: 'మెట్రో లగ్జరీ ఏసీ',
+    hi: 'मेट्रो लग्ज़री एसी',
+    speechHi: 'मेट्रो लग्ज़री एसी',
+  },
+  'METRO LUXURY AC': {
+    en: 'Metro Luxury AC',
+    speechEn: 'Metro Luxury A C',
+    te: 'మెట్రో లగ్జరీ ఏసీ',
+    speechTe: 'మెట్రో లగ్జరీ ఏసీ',
+    hi: 'मेट्रो लग्ज़री एसी',
+    speechHi: 'मेट्रो लग्ज़री एसी',
+  },
+  'AERO EXPRESS': {
+    en: 'Aero Express',
+    speechEn: 'Aero Express',
+    te: 'ఏరో ఎక్స్‌ప్రెస్',
+    speechTe: 'ఏరో ఎక్స్‌ప్రెస్',
+    hi: 'एरो एक्सप्रेस',
+    speechHi: 'एरो एक्सप्रेस',
+  },
+  'GREEN SAPTAGIRI(2+2 AC EV)': {
+    en: 'Green Sapthagiri AC (EV)',
+    speechEn: 'Green Sapthagiri A C electric',
+    te: 'గ్రీన్ సప్తగిరి ఏసీ ఈవీ',
+    speechTe: 'గ్రీన్ సప్తగిరి ఏసీ ఎలక్ట్రిక్',
+    hi: 'ग्रीन सप्तगिरि एसी ईवी',
+    speechHi: 'ग्रीन सप्तगिरि एसी इलेक्ट्रिक',
+  },
+  'GREEN SAPTAGIRI(2+2 AC GHAT EV)': {
+    en: 'Green Sapthagiri AC (Ghat, EV)',
+    speechEn: 'Green Sapthagiri A C Ghat electric',
+    te: 'గ్రీన్ సప్తగిరి ఏసీ ఘాట్ ఈవీ',
+    speechTe: 'గ్రీన్ సప్తగిరి ఏసీ ఘాట్ ఎలక్ట్రిక్',
+    hi: 'ग्रीन सप्तगिरि एसी घाट ईवी',
+    speechHi: 'ग्रीन सप्तगिरि एसी घाट इलेक्ट्रिक',
+  },
+  'NIGHT RIDER': {
+    en: 'Night Rider',
+    speechEn: 'Night Rider',
+    te: 'నైట్ రైడర్',
+    speechTe: 'నైట్ రైడర్',
+    hi: 'नाइट राइडर',
+    speechHi: 'नाइट राइडर',
+  },
+  'AC SLEEPER': {
+    en: 'AC Sleeper',
+    speechEn: 'A C Sleeper',
+    te: 'ఏసీ స్లీపర్',
+    speechTe: 'ఏసీ స్లీపర్',
+    hi: 'एसी स्लीपर',
+    speechHi: 'एसी स्लीपर',
+  },
+  'NON AC SLEEPER': {
+    en: 'Non-AC Sleeper',
+    speechEn: 'Non A C Sleeper',
+    te: 'నాన్ ఏసీ స్లీపర్',
+    speechTe: 'నాన్ ఏసీ స్లీపర్',
+    hi: 'नॉन एसी स्लीपर',
+    speechHi: 'नॉन एसी स्लीपर',
+  },
+  'INTERCITY': {
+    en: 'Intercity',
+    speechEn: 'Intercity',
+    te: 'ఇంటర్‌సిటీ',
+    speechTe: 'ఇంటర్‌సిటీ',
+    hi: 'इंटरसिटी',
+    speechHi: 'इंटरसिटी',
+  },
 };
+
+export function resolveServiceCategory(service, net) {
+  const raw = String(service?.type || '').trim().toUpperCase();
+
+  if (raw && raw !== 'OTHER' && raw !== 'PARKING') {
+    if (CATEGORY_MAP[raw]) return CATEGORY_MAP[raw];
+    const fallback = net?.svcSummary ? net.svcSummary(service).typeLabel : raw;
+    if (fallback && !/^(other|category not specified|parking)$/i.test(fallback)) {
+      return {
+        en: fallback,
+        speechEn: fallback,
+        te: fallback,
+        speechTe: fallback,
+        hi: fallback,
+        speechHi: fallback,
+      };
+    }
+    return null;
+  }
+
+  // Services marked OTHER may carry a specific tier in the 2nd segment of route.desc
+  // (e.g. "Intercity · Express · 8 trips/day") or a corridor category ("Intercity") in the 1st.
+  const routeDesc = net?.routeOf ? net.routeOf(service)?.desc : '';
+  if (routeDesc) {
+    const parts = routeDesc.split('·').map((x) => x.trim().toUpperCase());
+    const mid = parts[1] || '';
+    if (mid && mid !== 'OTHER' && mid !== 'PARKING' && mid !== 'CATEGORY NOT SPECIFIED') {
+      if (CATEGORY_MAP[mid]) return CATEGORY_MAP[mid];
+    }
+    const corridor = parts[0] || '';
+    if (corridor === 'INTERCITY') {
+      return CATEGORY_MAP.INTERCITY;
+    }
+  }
+
+  return null;
+}
+
+function categoryText(cat, lang, forSpeech = false) {
+  if (!cat) return '';
+  if (forSpeech) {
+    return lang === 'te' ? cat.speechTe : lang === 'hi' ? cat.speechHi : cat.speechEn;
+  }
+  return cat[lang] || cat.en;
+}
+
+const TE_UNITS = [
+  'సున్నా', 'ఒకటి', 'రెండు', 'మూడు', 'నాలుగు', 'ఐదు', 'ఆరు', 'ఏడు', 'ఎనిమిది', 'తొమ్మిది',
+  'పది', 'పదకొండు', 'పన్నెండు', 'పదమూడు', 'పద్నాలుగు', 'పదిహేను', 'పదహారు', 'పదిహేడు', 'పద్దెనిమిది', 'పందొమ్మిది',
+];
+const TE_TENS = { 20: 'ఇరవై', 30: 'ముప్పై', 40: 'నలభై', 50: 'యాభై' };
+const TE_HOURS = ['', 'ఒంటి', 'రెండు', 'మూడు', 'నాలుగు', 'ఐదు', 'ఆరు', 'ఏడు', 'ఎనిమిది', 'తొమ్మిది', 'పది', 'పదకొండు', 'పన్నెండు'];
+
+function teNumberWord(n) {
+  const v = Math.max(0, Math.min(59, Math.round(n)));
+  if (v < 20) return TE_UNITS[v];
+  const ten = Math.floor(v / 10) * 10;
+  const unit = v % 10;
+  return unit ? `${TE_TENS[ten]} ${TE_UNITS[unit]}` : TE_TENS[ten];
+}
+
+const HI_NUMS = [
+  'शून्य', 'एक', 'दो', 'तीन', 'चार', 'पाँच', 'छह', 'सात', 'आठ', 'नौ', 'दस',
+  'ग्यारह', 'बारह', 'तेरह', 'चौदह', 'पंद्रह', 'सोलह', 'सत्रह', 'अठारह', 'उन्नीस', 'बीस',
+  'इक्कीस', 'बाईस', 'तेईस', 'चौबीस', 'पच्चीस', 'छब्बीस', 'सत्ताईस', 'अट्ठाईस', 'उनतीस', 'तीस',
+  'इकतीस', 'बत्तीस', 'तैंतीस', 'चौंतीस', 'पैंतीस', 'छत्तीस', 'सैंतीस', 'अड़तीस', 'उनतालीस', 'चालीस',
+  'इकतालीस', 'बयालीस', 'तैंतालीस', 'चवालीस', 'पैंतालीस', 'छियालीस', 'सैंतालीस', 'अड़तालीस', 'उनचास', 'पचास',
+  'इक्यावन', 'बावन', 'तिरपन', 'चौवन', 'पचपन', 'छप्पन', 'सत्तावन', 'अट्ठावन', 'उनसठ',
+];
+
+function parseMinutes(value) {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return ((Math.round(value) % 1440) + 1440) % 1440;
+  }
+  const m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(String(value || '').trim());
+  if (!m) return null;
+  return Number(m[1]) * 60 + Number(m[2]);
+}
+
+export function speakTime(value, lang = 'en', { withAt = false } = {}) {
+  const totalMin = parseMinutes(value);
+  if (totalMin == null) return String(value || '');
+
+  const h24 = Math.floor(totalMin / 60) % 24;
+  const m = totalMin % 60;
+  const h12 = h24 % 12 || 12;
+
+  if (lang === 'te') {
+    const period =
+      h24 >= 4 && h24 < 12 ? 'ఉదయం'
+        : h24 >= 12 && h24 < 16 ? 'మధ్యాహ్నం'
+          : h24 >= 16 && h24 < 20 ? 'సాయంత్రం'
+            : 'రాత్రి';
+    if (m === 0) {
+      if (h12 === 1) return `${period} ఒంటి ${withAt ? 'గంటకు' : 'గంట'}`;
+      return `${period} ${TE_HOURS[h12]} ${withAt ? 'గంటలకు' : 'గంటలు'}`;
+    }
+    const hourPart = h12 === 1 ? 'ఒంటి గంట' : `${TE_HOURS[h12]} గంటల`;
+    return `${period} ${hourPart} ${teNumberWord(m)} ${withAt ? 'నిమిషాలకు' : 'నిమిషాలు'}`;
+  }
+
+  if (lang === 'hi') {
+    const period =
+      h24 >= 4 && h24 < 12 ? 'सुबह'
+        : h24 >= 12 && h24 < 16 ? 'दोपहर'
+          : h24 >= 16 && h24 < 20 ? 'शाम'
+            : 'रात';
+    if (m === 0) return `${period} ${HI_NUMS[h12]} बजे`;
+    if (m === 15) return `${period} सवा ${HI_NUMS[h12]} बजे`;
+    if (m === 30) {
+      if (h12 === 1) return `${period} डेढ़ बजे`;
+      if (h12 === 2) return `${period} ढाई बजे`;
+      return `${period} साढ़े ${HI_NUMS[h12]} बजे`;
+    }
+    if (m === 45) {
+      const nextH = (h12 % 12) + 1;
+      return `${period} पौने ${HI_NUMS[nextH]} बजे`;
+    }
+    return `${period} ${HI_NUMS[h12]} बजकर ${HI_NUMS[m]} मिनट${withAt ? ' पर' : ''}`;
+  }
+
+  if (h24 === 12 && m === 0) return '12 noon';
+  if (h24 === 0 && m === 0) return '12 midnight';
+  const period =
+    h24 >= 4 && h24 < 12 ? 'in the morning'
+      : h24 >= 12 && h24 < 17 ? 'in the afternoon'
+        : h24 >= 17 && h24 < 21 ? 'in the evening'
+          : 'at night';
+  if (m === 0) return `${h12} o'clock ${period}`;
+  return `${h12}:${String(m).padStart(2, '0')} ${period}`;
+}
+
+function indefiniteArticle(word) {
+  return /^[aeiou]/i.test(String(word || '').trim()) ? 'an' : 'a';
+}
+
+export function cleanSpeechText(rawText, lang = 'en') {
+  let s = String(rawText ?? '').trim();
+  if (!s) return '';
+
+  // Strip raw URLs, email addresses, and technical/demo noise.
+  s = s.replace(/https?:\/\/\S+|www\.\S+/gi, '');
+  s = s.replace(/\b[\w.+-]+@[\w-]+\.[\w.-]+\b/g, {
+    en: 'APSRTC online support email',
+    te: 'ఏపీఎస్‌ఆర్టీసీ ఆన్‌లైన్ సపోర్ట్ ఇమెయిల్',
+    hi: 'एपीएसआरटीसी ऑनलाइन सहायता ईमेल',
+  }[lang]);
+  s = s.replace(/\b(?:logistics-new\.)?apsrtconline\.in\b/gi, {
+    en: 'the official APSRTC website',
+    te: 'అధికారిక ఏపీఎస్‌ఆర్టీసీ వెబ్‌సైట్',
+    hi: 'आधिकारिक एपीएसआरटीसी वेबसाइट',
+  }[lang]);
+
+  // Remove example PNR + mobile snippets from static FAQ text so TTS never hits sensitive-ID filters.
+  s = s.replace(/(?:,\s*for example|,\s*ఉదా:|,\s*जैसे)\s*["“]?DM\d{8}\s+\d{10}["”]?/gi, '');
+  s = s.replace(/\b9552300009\b/g, '95523 00009');
+
+  // Remove unhelpful placeholders and dataset/prototype disclaimers.
+  s = s.replace(/\b(?:category not specified|not available|undefined|null|n\/a)\b/gi, '');
+  s = s.replace(/\b(?:from timetable dataset|source timetable dataset|in the dataset|from our dataset|community GTFS dataset[^.]*|community dataset\s*\(unofficial\)|DEMO TRACKING\s*[-–]\s*SIMULATED LOCATION)\b/gi, '');
+  s = s.replace(/\((?:unofficial|demo|simulated tracking|prototype[^)]*)\)/gi, '');
+
+  // Format times, percentages, currency, and duration abbreviations naturally.
+  s = s.replace(/\b([01]?\d|2[0-3]):([0-5]\d)\b/g, (t) => speakTime(t, lang));
+  s = s.replace(/(\d+(?:\.\d+)?)\s*%/g, {
+    en: '$1 percent',
+    te: '$1 శాతం',
+    hi: '$1 प्रतिशत',
+  }[lang]);
+  s = s.replace(/(?:₹|Rs\.?|రూ\.)\s*(\d[\d,]*)/gi, {
+    en: '$1 rupees',
+    te: '$1 రూపాయలు',
+    hi: '$1 रुपये',
+  }[lang]);
+  s = s.replace(/(\d+)\s*[-–]\s*(\d+)\s*h\b/gi, {
+    en: '$1 to $2 hours',
+    te: '$1 నుండి $2 గంటలు',
+    hi: '$1 से $2 घंटे',
+  }[lang]);
+  s = s.replace(/\b1\s*h\b/gi, {
+    en: '1 hour',
+    te: '1 గంట',
+    hi: '1 घंटे',
+  }[lang]);
+  s = s.replace(/(\d+)\s*h\b/gi, {
+    en: '$1 hours',
+    te: '$1 గంటలు',
+    hi: '$1 घंटे',
+  }[lang]);
+  s = s.replace(/\b24x7\b/gi, {
+    en: '24 by 7',
+    te: '24 గంటలు',
+    hi: 'चौबीसों घंटे',
+  }[lang]);
+
+  // Expand abbreviations cleanly per language.
+  if (lang === 'te') {
+    s = s
+      .replace(/\bAPSRTC(?:\s*2\.0)?\b/gi, 'ఏపీఎస్‌ఆర్టీసీ')
+      .replace(/\bA\/C\b|\bAC\b/g, 'ఏసీ')
+      .replace(/\bGPS\b/g, 'జీపీఎస్')
+      .replace(/\bUPI\b/g, 'యూపీఐ')
+      .replace(/\bQR\b/g, 'క్యూఆర్')
+      .replace(/\bAWB\b/g, 'ఏడబ్ల్యూబీ')
+      .replace(/\bPNR\b/g, 'పీఎన్ఆర్')
+      .replace(/\bPwD\b/g, 'దివ్యాంగుల')
+      .replace(/\bCVV\b/g, 'సీవీవీ')
+      .replace(/\bPIN\b/g, 'పిన్')
+      .replace(/\bOTP\b/g, 'ఓటీపీ')
+      .replace(/\bSADAREM\s*ID\b/gi, 'సదరం ఐడీ')
+      .replace(/\bID\b/g, 'ఐడీ');
+  } else if (lang === 'hi') {
+    s = s
+      .replace(/\bAPSRTC(?:\s*2\.0)?\b/gi, 'एपीएसआरटीसी')
+      .replace(/\bA\/C\b|\bAC\b/g, 'एसी')
+      .replace(/\bGPS\b/g, 'जीपीएस')
+      .replace(/\bUPI\b/g, 'यूपीआई')
+      .replace(/\bQR\b/g, 'क्यूआर')
+      .replace(/\bAWB\b/g, 'एडब्ल्यूबी')
+      .replace(/\bPNR\b/g, 'पीएनआर')
+      .replace(/\bPwD\b/g, 'दिव्यांग')
+      .replace(/\bCVV\b/g, 'सीवीवी')
+      .replace(/\bPIN\b/g, 'पिन')
+      .replace(/\bOTP\b/g, 'ओटीपी')
+      .replace(/\bSADAREM\s*ID\b/gi, 'सदरम आईडी')
+      .replace(/\bID\b/g, 'आईडी');
+  } else {
+    s = s
+      .replace(/\bAPSRTC\s*2\.0\b/gi, 'APSRTC')
+      .replace(/\bA\/C\b|\bAC\b/g, 'A C')
+      .replace(/\bPwD\b/g, 'persons with disabilities')
+      .replace(/\bGPS\b/g, 'G P S')
+      .replace(/\bUPI\b/g, 'U P I')
+      .replace(/\bQR\b/g, 'Q R')
+      .replace(/\bAWB\b/g, 'A W B')
+      .replace(/\bPNR\b/g, 'P N R');
+  }
+
+  // Clean remaining symbols and punctuation noise.
+  s = s.replace(/#\s*(\d+)/g, '$1');
+  s = s.replace(/→/g, { en: ' to ', te: ' నుండి ', hi: ' से ' }[lang]);
+  s = s.replace(/\s*>\s*/g, ', ');
+  s = s.replace(/(\p{L})\/(\p{L})/gu, {
+    en: '$1 or $2',
+    te: '$1 లేదా $2',
+    hi: '$1 या $2',
+  }[lang]);
+  s = s.replace(/\s*\/\s*/g, {
+    en: ' or ',
+    te: ' లేదా ',
+    hi: ' या ',
+  }[lang]);
+  s = s.replace(/[•·*_~|"“”]/g, ' ');
+  s = s.replace(/;\s*/g, ', ');
+  s = s.replace(/\s+[-–—]\s+/g, ', ');
+  s = s.replace(/\(\s*\)/g, '');
+  s = s.replace(/\s*,\s*,+/g, ',');
+  s = s.replace(/\s+([,.;!?।])/g, '$1');
+  s = s.replace(/\s+/g, ' ').trim();
+  s = s.replace(/^[,.\s]+/, '');
+
+  return s;
+}
 
 const CARGO_LABELS = {
   booked: ['బుక్ చేయబడింది', 'बुक किया गया'],
@@ -259,14 +754,14 @@ function localLabel(value, lang, dictionary) {
 
 const T = {
   routeFound: {
-    en: (f, t, n, list) =>
-      `I found ${n} service(s) a day from ${f} to ${t} in the dataset. Next departures: ${list}. Timings are from a community dataset (unofficial) - please confirm with APSRTC. Fares are not quoted here.`,
+    en: (f, t, n, list, cats) =>
+      `I found ${n} bus ${n === 1 ? 'service' : 'services'} from ${f} to ${t}${cats ? ` (${cats})` : ''}. Next departures: ${list}. Timings are from the timetable dataset — please confirm with APSRTC before travel.`,
 
-    te: (f, t, n, list) =>
-      `డేటాసెట్ ప్రకారం ${f} నుండి ${t} వరకు రోజుకు ${n} బస్సు సర్వీసులు ఉన్నాయి. తదుపరి బస్సులు: ${list}. ఇవి అనధికారిక డేటాసెట్‌లోని సమయాలు. దయచేసి ఏపీఎస్‌ఆర్టీసీ వద్ద నిర్ధారించుకోండి. ఇక్కడ ఛార్జీలు ఇవ్వడం లేదు.`,
+    te: (f, t, n, list, cats) =>
+      `${f} నుండి ${t} వరకు రోజుకు ${n} బస్సు సర్వీసులు ఉన్నాయి${cats ? ` (${cats})` : ''}. తదుపరి బస్సులు: ${list}. ఇవి టైమ్‌టేబుల్ డేటాసెట్ సమయాలు — ప్రయాణానికి ముందు APSRTC వద్ద నిర్ధారించుకోండి.`,
 
-    hi: (f, t, n, list) =>
-      `डेटासेट के अनुसार ${f} से ${t} तक रोज़ ${n} बस सेवाएँ हैं। अगली बसें: ${list}। ये समय अनौपचारिक डेटासेट से लिए गए हैं। कृपया एपीएसआरटीसी से पुष्टि करें। यहाँ किराया नहीं बताया गया है।`,
+    hi: (f, t, n, list, cats) =>
+      `${f} से ${t} तक रोज़ ${n} बस सेवाएँ हैं${cats ? ` (${cats})` : ''}। अगली बसें: ${list}। ये समय-सारणी डेटासेट के समय हैं — यात्रा से पहले APSRTC से पुष्टि करें।`,
   },
 
   routeNone: {
@@ -340,7 +835,7 @@ const T = {
 
     te: 'దాని గురించి నాకు ఖచ్చితంగా తెలియదు. బుకింగ్, టికెట్ స్థితి, రద్దు, రీఫండ్, వాలెట్, టైమ్‌టేబుల్, ట్రాకింగ్, కార్గో, ఫిర్యాదులు, బస్ పాస్, మహిళల ప్రయాణ సమాచారం, పర్యాటకం గురించి సహాయం చేయగలను. ఇతర విషయాలకు ఏపీఎస్‌ఆర్టీసీ 149 కు కాల్ చేయండి.',
 
-    hi: 'मुझे इसके बारे में निश्चित जानकारी नहीं है। मैं बुकिंग, टिकट स्थिति, रद्दीकरण, रिफंड, वॉलेट, समय-सारणी, ट्रैकिंग, कार्गो, शिकायत, बस पास, महिला यात्रा जानकारी और पर्यटन में मदद कर सकता हूँ। अन्य बातों के लिए एपीएसआरटीसी 149 पर कॉल करें।',
+    hi: 'मुझे इसके बारे में निश्चित जानकारी नहीं है। मैं बुकिंग, टिकट स्थिति, रद्दीकरण, रिफंड, वॉलेट, समय-सारणी, ट्रैकिंग, कार्गो, शिकायत, बस पास, महिला यात्रा जानकारी और पर्यटन में मदद कर सकती हूँ। अन्य बातों के लिए एपीएसआरटीसी 149 पर कॉल करें।',
   },
 };
 
@@ -829,6 +1324,64 @@ export function makeMitra({ db, net }) {
       }));
   }
 
+  function buildRouteSpeech({ fromName, toName, sorted, lang }) {
+    const count = sorted.length;
+    const first = sorted[0];
+    const second = sorted[1];
+
+    const firstCat = categoryText(first.category, lang, true);
+    const secondCat = second ? categoryText(second.category, lang, true) : '';
+
+    if (lang === 'te') {
+      const dep0 = speakTime(first.dep, 'te', { withAt: true });
+      const arr0 = speakTime(first.arr, 'te', { withAt: true });
+      const cat0 = firstCat ? `${firstCat} ` : '';
+
+      if (count === 1) {
+        return `${fromName} నుండి ${toName}కి ${dep0} ${cat0}బస్సు ఉంది, ఇది ${arr0} చేరుకుంటుంది. ప్రయాణానికి ముందు ఏపీఎస్‌ఆర్టీసీ వద్ద సమయాలను నిర్ధారించుకోండి.`;
+      }
+
+      const dep1 = speakTime(second.dep, 'te', { withAt: true });
+      const cat1 = secondCat ? `${secondCat} ` : '';
+      return `${fromName} నుండి ${toName}కి రోజుకు ${count} బస్సులు ఉన్నాయి. తదుపరి ${cat0}బస్సు ${dep0} బయలుదేరి ${arr0} చేరుకుంటుంది. ఆ తర్వాత ${dep1} ${cat1}బస్సు ఉంది. మిగిలిన బస్సుల వివరాలను మీరు స్క్రీన్‌పై చూడవచ్చు.`;
+    }
+
+    if (lang === 'hi') {
+      const dep0 = speakTime(first.dep, 'hi', { withAt: true });
+      const arr0 = speakTime(first.arr, 'hi', { withAt: true });
+      const cat0 = firstCat ? `${firstCat} ` : '';
+
+      if (count === 1) {
+        return `${fromName} से ${toName} के लिए ${dep0} ${cat0}बस उपलब्ध है, जो ${arr0} पहुँचेगी। कृपया यात्रा से पहले एपीएसआरटीसी से समय की पुष्टि कर लें।`;
+      }
+
+      const dep1 = speakTime(second.dep, 'hi', { withAt: true });
+      const cat1 = secondCat ? `${secondCat} ` : '';
+      return `${fromName} से ${toName} के लिए रोज़ ${count} बसें उपलब्ध हैं। अगली ${cat0}बस ${dep0} रवाना होकर ${arr0} पहुँचेगी, और उसके बाद ${dep1} ${cat1}बस है। आप स्क्रीन पर बाकी बसों का विवरण देख सकते हैं।`;
+    }
+
+    const dep0 = speakTime(first.dep, 'en');
+    const arr0 = speakTime(first.arr, 'en');
+    const bus1 = firstCat
+      ? `${indefiniteArticle(firstCat)} ${firstCat} bus`
+      : 'a bus';
+
+    if (count === 1) {
+      return `There is ${bus1} from ${fromName} to ${toName} departing at ${dep0} and arriving at ${arr0}. Please confirm the timings with APSRTC before travel.`;
+    }
+
+    const dep1 = speakTime(second.dep, 'en');
+    const bus2 = secondCat
+      ? `${indefiniteArticle(secondCat)} ${secondCat} bus at ${dep1}`
+      : `another bus at ${dep1}`;
+
+    if (count === 2) {
+      return `I found 2 buses from ${fromName} to ${toName}. The next departure is ${bus1} at ${dep0} arriving at ${arr0}, followed by ${bus2}. Please confirm the timings with APSRTC before travel.`;
+    }
+
+    return `There are ${count} daily buses from ${fromName} to ${toName}. The next departure is ${bus1} at ${dep0} arriving at ${arr0}, followed by ${bus2}. You can check the other bus timings on your screen.`;
+  }
+
   function routeIntent(text, lang) {
 
     const places = findPlaces(text);
@@ -851,8 +1404,16 @@ export function makeMitra({ db, net }) {
       );
 
     if (!rows.length) {
+      const noRouteSpeech = {
+        en: `I could not find a direct bus from ${fromName} to ${toName}. Please try a nearby major town or check the timetable section.`,
+        te: `${fromName} నుండి ${toName}కి నేరుగా బస్సు కనబడలేదు. దయచేసి దగ్గరలోని ప్రధాన పట్టణం నుండి వెతకండి లేదా టైమ్‌టేబుల్ విభాగాన్ని చూడండి.`,
+        hi: `${fromName} से ${toName} के लिए सीधी बस नहीं मिली। कृपया पास के किसी बड़े शहर से खोजें या समय-सारणी देखें।`,
+      }[lang];
+
       return {
         text: T.routeNone[lang](fromName, toName),
+
+        speechText: noRouteSpeech,
 
         link:
           `/timetable?from=${encodeURIComponent(fp.name)}` +
@@ -868,6 +1429,8 @@ export function makeMitra({ db, net }) {
       .map((r) => ({
         ...r,
         dep: r.s.times[r.i] % 1440,
+        arr: r.s.times[r.j] % 1440,
+        category: resolveServiceCategory(r.s, net),
       }))
       .sort(
         (a, b) =>
@@ -875,41 +1438,55 @@ export function makeMitra({ db, net }) {
           ((b.dep - now + 1440) % 1440)
       );
 
-    const top = sorted.slice(0, 4).map(
-      (r) =>
-        `${hhmm(r.dep)} ${
-          localLabel(
-            net.svcSummary(r.s).typeLabel,
-            lang,
-            SERVICE_LABELS
-          )
-        } #${r.s.num}`
-    );
+    const availableCats = [
+      ...new Set(
+        sorted
+          .map((r) => categoryText(r.category, lang, false))
+          .filter(Boolean)
+      ),
+    ];
+
+    const top = sorted.slice(0, 6).map((r) => {
+      const cat = categoryText(r.category, lang, false);
+      return cat
+        ? `${hhmm(r.dep)} ${cat} #${r.s.num}`
+        : `${hhmm(r.dep)} #${r.s.num}`;
+    });
 
     return {
       text: T.routeFound[lang](
         fromName,
         toName,
         rows.length,
-        top.join('; ')
+        top.slice(0, 4).join('; '),
+        availableCats.join(', ')
       ),
+
+      speechText: buildRouteSpeech({
+        fromName,
+        toName,
+        sorted,
+        lang,
+      }),
 
       link:
         `/search?from=${encodeURIComponent(fp.name)}` +
         `&to=${encodeURIComponent(tp.name)}`,
 
-      // Preserve existing frontend card structure.
+      // Preserve existing frontend card structure without exposing "Category not specified".
 
-      cards: sorted.slice(0, 4).map((r) => ({
+      cards: sorted.slice(0, 6).map((r) => ({
         number: r.s.num,
 
-        type: net.svcSummary(r.s).typeLabel,
+        type: categoryText(r.category, lang, false),
 
         depart: hhmm(r.dep),
 
         arrive: hhmm(r.s.times[r.j]),
 
         board: net.stopPub(r.s.stops[r.i]).name,
+
+        alight: net.stopPub(r.s.stops[r.j]).name,
 
         serviceId: r.s.id,
       })),
@@ -1052,8 +1629,8 @@ export function makeMitra({ db, net }) {
       hi: 'Hindi. Write natural Hindi in Devanagari, not Romanized Hindi. Translate English context into Hindi while preserving identifiers and numbers.',
     }[lang];
 
-    const system = `You are APSRTC Mitra, the assistant of APSRTC 2.0 - a student-developed PROTOTYPE proposed to APSRTC (not official). Reply in ${instruction} Use at most 90 words. The requested language is authoritative even if history or context is in another language.
-Rules: Use ONLY the facts in CONTEXT. Never invent fares, schedules, rules, refund amounts, timelines or live bus locations. If the context does not answer, say so and suggest APSRTC customer support 149 / 0866-2570005. Mention that bookings, payments, wallet and tracking here are demonstrations when relevant.
+    const system = `You are APSRTC Mitra, a friendly female passenger assistance representative for APSRTC 2.0 - a student-developed PROTOTYPE proposed to APSRTC (not official). Reply in ${instruction} Use at most 90 words. The requested language is authoritative even if history or context is in another language.
+Rules: Use ONLY the facts in CONTEXT. Never invent fares, schedules, rules, refund amounts, timelines or live bus locations. Never output phrases like "Category not specified", "Not available", "undefined", or "null". If the context does not answer, say so and suggest APSRTC customer support 149 / 0866-2570005. Mention that bookings, payments, wallet and tracking here are demonstrations when relevant.
 CONTEXT:
 ${context}`;
 
@@ -1250,6 +1827,8 @@ ${context}`;
     const toolReply = () =>
       respond({
         reply: tool.text,
+        speechText:
+          tool.speechText ?? cleanSpeechText(tool.text, lang),
         link: tool.link,
         cards: tool.cards,
         source: 'data',
@@ -1282,6 +1861,7 @@ ${context}`;
       if (correctScript(ai, lang)) {
         return respond({
           reply: ai,
+          speechText: cleanSpeechText(ai, lang),
           link: tool?.link || kb[0]?.link,
           cards: tool?.cards,
           source: 'ai',
@@ -1297,6 +1877,7 @@ ${context}`;
     if (kb[0]?.text) {
       return respond({
         reply: kb[0].text,
+        speechText: cleanSpeechText(kb[0].text, lang),
         link: kb[0].link,
         source: 'faq',
         topic: kb[0].topic,
@@ -1306,6 +1887,7 @@ ${context}`;
 
     return respond({
       reply: T.fallback[lang],
+      speechText: cleanSpeechText(T.fallback[lang], lang),
       source: 'fallback',
 
       ...(kb[0]?.link
