@@ -20,7 +20,7 @@ fs.cpSync(PUB, DIST, { recursive: true });
 
 function writeHtmlFromMeta(metafile) {
   const mainEntry = path.resolve(SRC, 'main.jsx');
-  let jsFile = '', cssFile = '';
+  let jsFile = '', cssFile = '', fontPreload = '';
   for (const [outPath, info] of Object.entries(metafile.outputs)) {
     const rel = '/' + path.relative(DIST, path.resolve(outPath)).replaceAll(path.sep, '/');
     if (info.entryPoint && path.resolve(info.entryPoint) === mainEntry && rel.endsWith('.js')) {
@@ -28,13 +28,18 @@ function writeHtmlFromMeta(metafile) {
       if (info.cssBundle) cssFile = '/' + path.relative(DIST, path.resolve(info.cssBundle)).replaceAll(path.sep, '/');
     } else if (!cssFile && /^\/assets\/app-[^/]+\.css$/.test(rel)) {
       cssFile = rel;
+    } else if (!fontPreload && /^\/assets\/noto-sans-latin-400-normal-[^/]+\.woff2$/.test(rel)) {
+      fontPreload = rel;
     }
   }
-  if (!jsFile || !cssFile) throw new Error(`Missing entry output in metafile (js=${jsFile}, css=${cssFile})`);
+  if (!jsFile || !cssFile || !fontPreload) throw new Error(`Missing entry output in metafile (js=${jsFile}, css=${cssFile}, font=${fontPreload})`);
   const htmlTpl = fs.readFileSync(path.join(SRC, 'index.html'), 'utf8');
-  const html = htmlTpl.replaceAll('%CSS%', cssFile).replaceAll('%JS%', jsFile);
+  const html = htmlTpl
+    .replaceAll('%FONT_PRELOAD%', fontPreload)
+    .replaceAll('%CSS%', cssFile)
+    .replaceAll('%JS%', jsFile);
   fs.writeFileSync(path.join(DIST, 'index.html'), html);
-  return { jsFile, cssFile };
+  return { jsFile, cssFile, fontPreload };
 }
 
 async function compressDist(dir) {
@@ -80,12 +85,13 @@ const options = {
   splitting: true,
   entryNames: '[name]-[hash]',
   chunkNames: 'chunks/[name]-[hash]',
+  publicPath: '/assets/',
   metafile: true,
   minify: !watch,
   sourcemap: watch ? 'inline' : false,
   target: ['es2020'],
   jsx: 'automatic',
-  loader: { '.svg': 'text', '.png': 'file' },
+  loader: { '.svg': 'text', '.png': 'file', '.woff2': 'file', '.woff': 'file' },
   define: { 'process.env.NODE_ENV': watch ? '"development"' : '"production"' },
   plugins: [htmlPlugin],
   logLevel: 'info',

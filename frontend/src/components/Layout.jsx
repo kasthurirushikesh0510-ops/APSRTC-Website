@@ -100,7 +100,7 @@ function Footer() {
         <div className="grid">
           <div>
             <div className="brand" style={{ color: '#fff', flexDirection: 'column', alignItems: 'flex-start', gap: 6 }}><BrandMark size={38} onDark /><div className="brand-tag" style={{ color: '#F5C29B' }}>{t('tagline')}</div></div>
-            <p className="small mt" style={{ maxWidth: 360 }}>Andhra Pradesh State Road Transport Corporation (APSRTC) — Unified digital platform for online bus ticket booking, live service tracking, cargo &amp; logistics, and passenger support. Official website: <a href="https://www.apsrtconline.in/eticket/" target="_blank" rel="noreferrer" style={{ display: 'inline' }}>apsrtconline.in</a>.</p>
+            <p className="small mt" style={{ maxWidth: 360 }}>Andhra Pradesh State Road Transport Corporation (APSRTC) — Unified digital platform for online bus ticket booking, live service tracking, cargo &amp; logistics, and passenger support. Official website: <a href="https://www.apsrtconline.in/eticket/" target="_blank" rel="noopener noreferrer" style={{ display: 'inline' }}>apsrtconline.in</a>.</p>
           </div>
           <div><h4>Passenger</h4>{[['/search', 'book'], ['/ticket-status', 'status'], ['/cancel', 'cancel'], ['/track', 'track'], ['/timetable', 'timetable'], ['/wallet', 'wallet']].map(([to, k]) => <Link key={to} to={to}>{t(k)}</Link>)}</div>
           <div><h4>Information</h4>{[['/women', 'women'], ['/bus-pass', 'buspass'], ['/tourism', 'tourism'], ['/gallery', 'gallery'], ['/about', null, 'About APSRTC'], ['/help', 'help']].map(([to, k, l]) => <Link key={to} to={to}>{l || t(k)}</Link>)}</div>
@@ -149,7 +149,7 @@ export function LogisticsLayout({ children }) {
       </header>
       {drawer && <><div className="drawer-backdrop" onClick={() => setDrawer(false)} /><aside className="drawer">{LG_NAV.map(([to, l]) => <Link key={to} to={to}>{l}</Link>)}<Link to="/logistics/login">Business Login</Link><Link to="/logistics/forgot">Forgot Password</Link><Link to="/">← Passenger portal</Link></aside></>}
       <main id="main">{children}</main>
-      <footer className="footer" style={{ paddingTop: 32 }}><div className="container"><div className="legal" style={{ marginTop: 0, borderTop: 0, paddingTop: 0 }}><span>APSRTC Logistics — Cargo &amp; Parcel Services. Official portal: <a href="https://logistics-new.apsrtconline.in/" target="_blank" rel="noreferrer" style={{ display: 'inline' }}>logistics-new.apsrtconline.in</a></span><Link to="/" style={{ display: 'inline' }}>Passenger portal</Link></div></div></footer>
+      <footer className="footer" style={{ paddingTop: 32 }}><div className="container"><div className="legal" style={{ marginTop: 0, borderTop: 0, paddingTop: 0 }}><span>APSRTC Logistics — Cargo &amp; Parcel Services. Official portal: <a href="https://logistics-new.apsrtconline.in/" target="_blank" rel="noopener noreferrer" style={{ display: 'inline' }}>logistics-new.apsrtconline.in</a></span><Link to="/" style={{ display: 'inline' }}>Passenger portal</Link></div></div></footer>
     </>
   );
 }

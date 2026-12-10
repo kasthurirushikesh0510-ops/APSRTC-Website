@@ -37,7 +37,7 @@ export function LgHome() {
         <div className="container mt-lg grid g3">
           {[['1', 'Book online', 'Business customers sign in and book with package details. An AWB number is generated immediately.'], ['2', 'Hand over at counter', 'Drop the consignment at the origin bus-station cargo counter for dispatch on a scheduled service.'], ['3', 'Track to delivery', 'Received, dispatched, in transit, arrived, ready for pickup, delivered — each step is recorded.']].map(([n, t, d]) => <div key={n} className="card card-pad-lg"><div className="price" style={{ color: 'var(--red)' }}>{n}</div><h3>{t}</h3><p className="muted small mb0">{d}</p></div>)}
         </div>
-        <div className="container mt"><Notice tone="warn">Rates in this portal are <b>sample rates</b> for demonstration and not APSRTC Logistics tariffs. Official portal: <a href="https://logistics-new.apsrtconline.in/" target="_blank" rel="noreferrer">logistics-new.apsrtconline.in</a></Notice></div>
+        <div className="container mt"><Notice tone="warn">Rates in this portal are <b>sample rates</b> for demonstration and not APSRTC Logistics tariffs. Official portal: <a href="https://logistics-new.apsrtconline.in/" target="_blank" rel="noopener noreferrer">logistics-new.apsrtconline.in</a></Notice></div>
       </section>
     </>
   );

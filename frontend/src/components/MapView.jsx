@@ -1,6 +1,9 @@
-// Map: OpenStreetMap tiles via Leaflet (loaded from unpkg when online); falls back to an
+// Map: OpenStreetMap tiles via self-hosted Leaflet (lazy-loaded); falls back to an
 // offline schematic SVG drawn from the dataset coordinates.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import markerIcon from 'leaflet/dist/images/marker-icon.png';
+import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
+import markerShadow from 'leaflet/dist/images/marker-shadow.png';
 
 export function decodePolyline(str) {
   if (!str) return [];
@@ -19,40 +22,56 @@ export function decodePolyline(str) {
 
 let leafletPromise = null;
 function loadLeaflet() {
-  if (window.L) return Promise.resolve(window.L);
-  if (leafletPromise) return leafletPromise;
-  leafletPromise = new Promise((resolve, reject) => {
-    const css = document.createElement('link');
-    css.rel = 'stylesheet'; css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
-    document.head.appendChild(css);
-    const s = document.createElement('script');
-    s.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
-    const t = setTimeout(() => reject(new Error('timeout')), 5000);
-    s.onload = () => { clearTimeout(t); window.L ? resolve(window.L) : reject(new Error('no L')); };
-    s.onerror = () => { clearTimeout(t); reject(new Error('blocked')); };
-    document.head.appendChild(s);
-  });
-  leafletPromise.catch(() => { leafletPromise = null; });
+  if (!leafletPromise) {
+    leafletPromise = import('leaflet').then((m) => {
+      const L = m.default || m;
+      delete L.Icon.Default.prototype._getIconUrl;
+      L.Icon.Default.mergeOptions({
+        iconUrl: markerIcon,
+        iconRetinaUrl: markerIcon2x,
+        shadowUrl: markerShadow,
+      });
+      return L;
+    });
+    leafletPromise.catch(() => { leafletPromise = null; });
+  }
   return leafletPromise;
 }
 
 export function MapView({ shape, stops = [], bus, nextSeq, lastSeq, height = 460, banner = 'DEMO TRACKING – SIMULATED LOCATION', markersOnly = false }) {
   const line = useMemo(() => { const p = decodePolyline(shape); return p.length > 1 ? p : stops.map((s) => [s.lat, s.lon]); }, [shape, stops]);
   const [mode, setMode] = useState('loading');
+  const [LRef, setLRef] = useState(null);
   const el = useRef(null), map = useRef(null), layers = useRef(null);
 
   useEffect(() => {
     let dead = false;
-    loadLeaflet().then(() => !dead && setMode('leaflet')).catch(() => !dead && setMode('svg'));
+    loadLeaflet()
+      .then((L) => {
+        if (dead) return;
+        setLRef(() => L);
+        setMode(typeof navigator !== 'undefined' && navigator.onLine === false ? 'svg' : 'leaflet');
+      })
+      .catch(() => !dead && setMode('svg'));
     return () => { dead = true; };
   }, []);
 
   useEffect(() => {
-    if (mode !== 'leaflet' || !el.current) return;
-    const L = window.L;
+    if (mode !== 'leaflet' || !el.current || !LRef) return;
+    const L = LRef;
+    let dead = false;
     if (!map.current) {
       map.current = L.map(el.current, { zoomControl: true, attributionControl: true, scrollWheelZoom: false });
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap contributors' }).addTo(map.current);
+      const tiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap contributors' }).addTo(map.current);
+      let loaded = 0, errors = 0;
+      tiles.on('tileload', () => { loaded++; });
+      tiles.on('tileerror', () => {
+        errors++;
+        if (!dead && loaded === 0 && errors >= 3) {
+          map.current?.remove(); map.current = null; layers.current = null;
+          setMode('svg');
+        }
+      });
       layers.current = L.layerGroup().addTo(map.current);
     }
     const g = layers.current; g.clearLayers();
@@ -63,9 +82,10 @@ export function MapView({ shape, stops = [], bus, nextSeq, lastSeq, height = 460
       map.current.fitBounds(L.latLngBounds(line), { padding: [30, 30] });
     }
     setTimeout(() => map.current?.invalidateSize(), 50);
-  }, [mode, line, stops, bus, nextSeq, lastSeq]);
+    return () => { dead = true; };
+  }, [mode, LRef, line, stops, bus, nextSeq, lastSeq, markersOnly]);
 
-  useEffect(() => () => { map.current?.remove(); map.current = null; }, []);
+  useEffect(() => () => { map.current?.remove(); map.current = null; layers.current = null; }, []);
 
   return (
     <div className="map-box" style={{ height }}>

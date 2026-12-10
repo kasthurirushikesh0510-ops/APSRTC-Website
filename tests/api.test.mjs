@@ -289,3 +289,21 @@ test('public API cache-control and optional gzip compression', async () => {
   const parsed = JSON.parse(zlib.gunzipSync(gz.body).toString('utf8'));
   assert.ok(Array.isArray(parsed.items) && parsed.items.length > 0);
 });
+
+test('security headers tighten CSP, set COOP/CORP, and send HSTS only over HTTPS', async () => {
+  const plain = await rawGet('/api/health');
+  assert.equal(plain.status, 200);
+  const csp = plain.headers['content-security-policy'] || '';
+  assert.ok(!csp.includes('unpkg.com'));
+  assert.ok(!csp.includes('fonts.googleapis.com'));
+  assert.ok(!csp.includes('fonts.gstatic.com'));
+  assert.ok(csp.includes("object-src 'none'"));
+  assert.ok(csp.includes("base-uri 'none'"));
+  assert.equal(plain.headers['cross-origin-opener-policy'], 'same-origin');
+  assert.equal(plain.headers['cross-origin-resource-policy'], 'same-origin');
+  assert.equal(plain.headers['strict-transport-security'], undefined);
+
+  const https = await rawGet('/api/health', { 'x-forwarded-proto': 'https' });
+  assert.equal(https.status, 200);
+  assert.equal(https.headers['strict-transport-security'], 'max-age=31536000; includeSubDomains');
+});
