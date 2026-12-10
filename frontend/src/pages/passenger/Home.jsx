@@ -83,10 +83,10 @@ export function SearchForm({ initial = {}, compact }) {
 }
 
 const CITIES = [
-  { name: 'Vijayawada', lat: 16.51, lon: 80.62, image: '/vijayawada.jpg', landmark: 'Prakasam Barrage', placement: 'bottom' },
-  { name: 'Visakhapatnam', lat: 17.69, lon: 83.22, image: '/visakhapatnam.jpg', landmark: 'RK Beach Coastline', placement: 'bottom-left' },
-  { name: 'Tirupati', lat: 13.63, lon: 79.42, image: '/tirupathi.jpg', landmark: 'Tirumala Temple', placement: 'top' },
-  { name: 'Kurnool', lat: 15.83, lon: 78.04, image: '/kurnool.jpg', landmark: 'Konda Reddy Fort', placement: 'top-right' },
+  { name: 'Vijayawada', lat: 16.51, lon: 80.62, image: '/Vijayawada.webp', landmark: 'Prakasam Barrage', placement: 'bottom' },
+  { name: 'Visakhapatnam', lat: 17.69, lon: 83.22, image: '/visakhapatnam.webp', landmark: 'RK Beach Coastline', placement: 'bottom-left' },
+  { name: 'Tirupati', lat: 13.63, lon: 79.42, image: '/Tirupathi.webp', landmark: 'Tirumala Temple', placement: 'top' },
+  { name: 'Kurnool', lat: 15.83, lon: 78.04, image: '/Kurnool.webp', landmark: 'Konda Reddy Fort', placement: 'top-right' },
 ];
 const pos = (lat, lon) => ({ left: `${((lon - 76.6) / 8.3) * 100}%`, top: `${((19.3 - lat) / 6.9) * 100}%` });
 
@@ -144,7 +144,7 @@ function HeroNetworkMap() {
 
   return (
     <div className="hero-art">
-      <img className="hero-map-img" src="/network-art.png" alt="" aria-hidden="true" />
+      <img className="hero-map-img" src="/network-art.webp" alt="" aria-hidden="true" fetchPriority="high" loading="eager" />
       {CITIES.map((city) => {
         const isActive = activeCity === city.name;
         const popupStyle = isActive
@@ -345,8 +345,8 @@ export default function Home() {
               <Link key={d.id} to={`/tourism/${d.id}`} className="card dest-card hover-lift">
          <div className="dest-art">
   <img
-    src={`/media/tourism/${d.id}.jpg`}
-    alt={tx(d.name)}
+    src={`/media/tourism/${d.id}.webp`}
+    alt={d.name}
   />
 
   <div className="tagline">

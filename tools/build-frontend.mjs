@@ -78,7 +78,7 @@ const htmlPlugin = {
 
 const options = {
   entryPoints: { app: path.join(SRC, 'main.jsx') },
-  external: ['/network-art.png', '/media/*'],
+  external: ['/network-art.webp', '/media/*'],
   bundle: true,
   outdir: path.join(DIST, 'assets'),
   format: 'esm',
