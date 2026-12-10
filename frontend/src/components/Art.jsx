@@ -13,7 +13,7 @@ export const BrandMark = ({ size = 44, onDark = false }) => (
   />
 );
 
-export function BusArt({ body = '#FFFFFF', stripe = '#B71C2C', roof = '#183153', glass = '#1F3B5F', label = 'APSRTC', className, style }) {
+export function BusArt({ body = '#FFFFFF', stripe = '#B71C2C', roof = '#C9490C', glass = '#5A1E05', label = 'APSRTC', className, style }) {
   return (
     <svg viewBox="0 0 640 230" className={className} style={style} role="img" aria-label="Illustration of an intercity coach">
       <ellipse cx="320" cy="214" rx="300" ry="10" fill="rgba(0,0,0,.18)" />
@@ -102,18 +102,18 @@ const BusShape = () => (
   <g>
     <rect x="0" y="0" width="300" height="100" rx="18" fill="#fff" />
     <rect x="0" y="62" width="300" height="14" fill="#B71C2C" />
-    {[0, 1, 2, 3].map((i) => <rect key={i} x={18 + i * 62} y="14" width="50" height="38" rx="5" fill="#1F3B5F" />)}
+    {[0, 1, 2, 3].map((i) => <rect key={i} x={18 + i * 62} y="14" width="50" height="38" rx="5" fill="#5A1E05" />)}
     <circle cx="66" cy="100" r="20" fill="#1B2533" /><circle cx="236" cy="100" r="20" fill="#1B2533" />
   </g>
 );
 
 export function GalleryArt({ kind }) {
   if (kind?.startsWith('scene-')) return <Scene type={kind.slice(6)} />;
-  if (kind === 'bus-red') return <div style={{ background: '#EAF2F8', padding: '28px 18px' }}><BusArt /></div>;
+  if (kind === 'bus-red') return <div style={{ background: '#FFF3E6', padding: '28px 18px' }}><BusArt /></div>;
   if (kind === 'bus-green') return <div style={{ background: '#E9F6EE', padding: '28px 18px' }}><BusArt stripe="#15803D" roof="#0F5132" label="GREEN AC · EV" /></div>;
-  if (kind === 'bus-navy') return <div style={{ background: '#11243F', padding: '28px 18px' }}><BusArt body="#183153" stripe="#F2B705" roof="#0B1A2E" glass="#3B5A85" label="AC SLEEPER" /></div>;
+  if (kind === 'bus-navy') return <div style={{ background: '#7A2E09', padding: '28px 18px' }}><BusArt body="#C9490C" stripe="#F2B705" roof="#5A1E05" glass="#8F3D12" label="AC SLEEPER" /></div>;
   const icon = { station: '🚏', facility: '🪑', award: '🏆', event: '🎉' }[kind] || '🚌';
-  const bg = { station: '#EEF2F8', facility: '#FDF1F2', award: '#FEF8E1', event: '#ECFDF3' }[kind] || '#EEF2F8';
+  const bg = { station: '#FFF3E6', facility: '#FDF1F2', award: '#FEF8E1', event: '#ECFDF3' }[kind] || '#FFF3E6';
   return (
     <svg viewBox="0 0 400 240" role="img" aria-label={kind} style={{ background: bg }}>
       <text x="200" y="135" fontSize="80" textAnchor="middle">{icon}</text>

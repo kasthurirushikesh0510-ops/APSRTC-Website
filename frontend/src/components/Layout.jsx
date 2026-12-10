@@ -99,7 +99,7 @@ function Footer() {
       <div className="container">
         <div className="grid">
           <div>
-            <div className="brand" style={{ color: '#fff', flexDirection: 'column', alignItems: 'flex-start', gap: 6 }}><BrandMark size={38} onDark /><div className="brand-tag" style={{ color: '#8494AD' }}>{t('tagline')}</div></div>
+            <div className="brand" style={{ color: '#fff', flexDirection: 'column', alignItems: 'flex-start', gap: 6 }}><BrandMark size={38} onDark /><div className="brand-tag" style={{ color: '#F5C29B' }}>{t('tagline')}</div></div>
             <p className="small mt" style={{ maxWidth: 360 }}>Andhra Pradesh State Road Transport Corporation (APSRTC) — Unified digital platform for online bus ticket booking, live service tracking, cargo &amp; logistics, and passenger support. Official website: <a href="https://www.apsrtconline.in/eticket/" target="_blank" rel="noreferrer" style={{ display: 'inline' }}>apsrtconline.in</a>.</p>
           </div>
           <div><h4>Passenger</h4>{[['/search', 'book'], ['/ticket-status', 'status'], ['/cancel', 'cancel'], ['/track', 'track'], ['/timetable', 'timetable'], ['/wallet', 'wallet']].map(([to, k]) => <Link key={to} to={to}>{t(k)}</Link>)}</div>

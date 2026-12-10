@@ -72,7 +72,7 @@ export function SeatMap({ layout, booked = [], selected = [], onToggle, max = 6,
 // ---------- QR ----------
 export function QR({ text, size = 168 }) {
   const { d, view } = qrSvgPath(text);
-  return <svg width={size} height={size} viewBox={`0 0 ${view} ${view}`} role="img" aria-label="QR code" shapeRendering="crispEdges" style={{ background: '#fff' }}><path d={d} fill="#0B1A2E" /></svg>;
+  return <svg width={size} height={size} viewBox={`0 0 ${view} ${view}`} role="img" aria-label="QR code" shapeRendering="crispEdges" style={{ background: '#fff' }}><path d={d} fill="#4A1C07" /></svg>;
 }
 
 // ---------- ticket ----------
@@ -85,9 +85,9 @@ export function Ticket({ b }) {
       <div className="ticket-head">
         <div className="row" style={{ gap: 12 }}>
           <BrandMark size={36} onDark />
-          <div><h2>APSRTC e-Ticket</h2><div className="small" style={{ color: '#A9B6CA' }}>Electronic Reservation · {b.tripType === 'ROUND_TRIP' ? 'Round trip' : 'One way'}</div></div>
+          <div><h2>APSRTC e-Ticket</h2><div className="small" style={{ color: '#FFE0C2' }}>Electronic Reservation · {b.tripType === 'ROUND_TRIP' ? 'Round trip' : 'One way'}</div></div>
         </div>
-        <div className="right"><div className="xs" style={{ color: '#A9B6CA' }}>PNR / Booking reference</div><div className="mono bold" style={{ fontSize: 22 }}>{b.pnr}</div></div>
+        <div className="right"><div className="xs" style={{ color: '#FFE0C2' }}>PNR / Booking reference</div><div className="mono bold" style={{ fontSize: 22 }}>{b.pnr}</div></div>
       </div>
       <div className="ticket-demo">DEMO ONLY – NOT VALID FOR TRAVEL</div>
       <div className="ticket-body">

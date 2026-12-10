@@ -174,7 +174,7 @@ export default function Home() {
               <Link to="/timetable" className="tile hover-lift"><span className="ico"><I.LuCalendarDays size={18} /></span><span className="t">City & long-distance timetable</span><span className="d">{net ? `${net.cityServices.toLocaleString('en-IN')} city · ${(net.services - net.cityServices).toLocaleString('en-IN')} intercity services` : '…'}</span></Link>
               <Link to="/track" className="tile hover-lift"><span className="ico"><I.LuNavigation size={18} /></span><span className="t">Track a service</span><span className="d">By service number or route · <DemoTag>Simulated</DemoTag></span></Link>
             </div>
-            <div className="card mt-lg" style={{ padding: '28px 20px 10px', background: '#EEF3F8' }}><BusArt /></div>
+            <div className="card mt-lg" style={{ padding: '28px 20px 10px', background: '#FFF3E6' }}><BusArt /></div>
           </div>
           <div>
             <span className="kicker">{t('mitra')}</span>

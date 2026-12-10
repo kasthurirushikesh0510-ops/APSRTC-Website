@@ -24,7 +24,7 @@ function AdminLogin({ onLogin }) {
   return (
     <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: 'var(--navy-900)', padding: 16 }}>
       <div style={{ width: 'min(440px, 100%)' }}>
-        <div className="brand mb" style={{ color: '#fff', justifyContent: 'center', flexDirection: 'column', gap: 8 }}><BrandMark size={42} onDark /><div className="brand-tag" style={{ color: '#8494AD' }}>Unified Operations &amp; Administration</div></div>
+        <div className="brand mb" style={{ color: '#fff', justifyContent: 'center', flexDirection: 'column', gap: 8 }}><BrandMark size={42} onDark /><div className="brand-tag" style={{ color: '#F5C29B' }}>Unified Operations &amp; Administration</div></div>
         <form className="card card-pad-lg stack" onSubmit={async (e) => { e.preventDefault(); setBusy(true); setErr(null); try { onLogin(await api('/api/admin/auth/login', { method: 'POST', body: f })); } catch (er) { setErr(er); } finally { setBusy(false); } }}>
           <h2 className="mb0">Staff sign in</h2>
           {err && <Notice tone="error">{err.message}</Notice>}
@@ -170,7 +170,7 @@ function Dashboard() {
     <div className="stack-lg">
       <div className="grid g4">{data.kpis.map((k) => <div key={k.key} className="card kpi"><div className="l">{k.label}</div><div className="v">{k.money ? money(k.value) : k.value.toLocaleString('en-IN')}</div></div>)}</div>
       {data.bookingsByDay.length > 0 && <div className="grid" style={{ gridTemplateColumns: 'minmax(0,2fr) minmax(0,1fr)', gap: 20 }}>
-        <div className="card"><div className="card-head"><h3>Bookings & demo revenue — last 30 days</h3></div><div className="card-pad"><LineChart data={data.bookingsByDay} x={(d) => fmtDate(d.date, { day: 'numeric', month: 'short' })} series={[{ key: 'revenue', label: 'Revenue', money: true, color: '#183153' }]} /><BarChart data={data.bookingsByDay} label={(d) => fmtDate(d.date, { day: 'numeric' })} value={(d) => d.bookings} height={130} color="#B71C2C" /></div></div>
+        <div className="card"><div className="card-head"><h3>Bookings & demo revenue — last 30 days</h3></div><div className="card-pad"><LineChart data={data.bookingsByDay} x={(d) => fmtDate(d.date, { day: 'numeric', month: 'short' })} series={[{ key: 'revenue', label: 'Revenue', money: true, color: '#C9490C' }]} /><BarChart data={data.bookingsByDay} label={(d) => fmtDate(d.date, { day: 'numeric' })} value={(d) => d.bookings} height={130} color="#B71C2C" /></div></div>
         <div className="card"><div className="card-head"><h3>Payment methods</h3></div><div className="card-pad"><Donut data={data.byPayment} /></div><div className="card-head" style={{ borderTop: '1px solid var(--border)' }}><h3>By category</h3></div><div className="card-pad"><BarList data={data.byCategory} /></div></div>
       </div>}
       {data.ageGroups?.length > 0 && <div className="grid g2">
