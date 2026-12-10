@@ -55,7 +55,7 @@ export function SearchPage() {
           {ret && <Steps steps={['Onward journey', 'Return journey', 'Passengers', 'Payment']} current={isReturn ? 1 : 0} />}
           <div className="row wrap between">
             <h1 style={{ margin: 0 }}>{data?.from || sFrom} <I.LuArrowRight size={26} style={{ verticalAlign: -4 }} /> {data?.to || sTo}</h1>
-            <div className="row" style={{ color: '#CFD8E6' }}><I.LuCalendar size={16} /> {fmtDate(sDate, { weekday: 'long', day: 'numeric', month: 'long' })} · {pax} passenger{pax > 1 ? 's' : ''}</div>
+            <div className="row" style={{ color: '#FFF0E0' }}><I.LuCalendar size={16} /> {fmtDate(sDate, { weekday: 'long', day: 'numeric', month: 'long' })} · {pax} passenger{pax > 1 ? 's' : ''}</div>
           </div>
           {isReturn && draft.legs?.[0] && <div className="notice ok mt" style={{ maxWidth: 680 }}><I.LuCircleCheck size={18} /><div>Onward selected: <b>{draft.legs[0].summary.depart}</b> {draft.legs[0].summary.typeLabel} #{draft.legs[0].summary.number}, seats {draft.legs[0].seats.join(', ')} · <button className="link-btn" onClick={() => navigate('/search?' + qs({ ...query, leg: '' }))}>change</button></div></div>}
         </div>

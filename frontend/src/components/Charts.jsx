@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-export const PALETTE = ['#183153', '#B71C2C', '#F2B705', '#2F7D9A', '#6B8E23', '#8E5BA8', '#D9822B', '#64748B'];
+export const PALETTE = ['#C9490C', '#B71C2C', '#F2B705', '#E56817', '#6B8E23', '#8E5BA8', '#5A1E05', '#8C6D58'];
 const fmt = (v, money) => (money ? '₹' : '') + Number(v).toLocaleString('en-IN', { maximumFractionDigits: 1 });
 
 export function LineChart({ data, x, series, height = 220, money }) {
@@ -33,7 +33,7 @@ export function LineChart({ data, x, series, height = 220, money }) {
   );
 }
 
-export function BarChart({ data, label, value, height = 220, color = '#183153', money }) {
+export function BarChart({ data, label, value, height = 220, color = '#C9490C', money }) {
   if (!data?.length) return <div className="empty small">No data</div>;
   const W = 640, H = height, P = { l: 40, r: 8, t: 10, b: 30 };
   const max = Math.max(1, ...data.map(value));
@@ -50,7 +50,7 @@ export function BarChart({ data, label, value, height = 220, color = '#183153', 
   );
 }
 
-export function BarList({ data, color = '#183153', money, suffix = '' }) {
+export function BarList({ data, color = '#C9490C', money, suffix = '' }) {
   if (!data?.length) return <div className="empty small">No data</div>;
   const max = Math.max(1, ...data.map((d) => d.value));
   return (
@@ -80,7 +80,7 @@ export function Donut({ data, size = 170 }) {
           const el = <circle key={i} cx="80" cy="80" r={R} fill="none" stroke={d.color || PALETTE[i % PALETTE.length]} strokeWidth="22" strokeDasharray={`${len} ${C - len}`} strokeDashoffset={-acc} transform="rotate(-90 80 80)"><title>{d.label}: {d.value}</title></circle>;
           acc += len; return el;
         })}
-        <text x="80" y="78" textAnchor="middle" fontSize="22" fontWeight="800" fill="#183153" fontFamily="Archivo, sans-serif">{total.toLocaleString('en-IN')}</text>
+        <text x="80" y="78" textAnchor="middle" fontSize="22" fontWeight="800" fill="#4A1C07" fontFamily="Archivo, sans-serif">{total.toLocaleString('en-IN')}</text>
         <text x="80" y="96" textAnchor="middle" fontSize="10" fill="#64748B">total</text>
       </svg>
       <div className="chart-legend" style={{ flexDirection: 'column', gap: 6 }}>

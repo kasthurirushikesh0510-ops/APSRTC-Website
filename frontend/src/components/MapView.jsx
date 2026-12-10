@@ -57,8 +57,8 @@ export function MapView({ shape, stops = [], bus, nextSeq, lastSeq, height = 460
     }
     const g = layers.current; g.clearLayers();
     if (line.length) {
-      if (!markersOnly) L.polyline(line, { color: '#183153', weight: 5, opacity: 0.85 }).addTo(g);
-      stops.forEach((s, i) => L.circleMarker([s.lat, s.lon], { radius: i === 0 || i === stops.length - 1 ? 7 : 4, color: i === nextSeq ? '#B71C2C' : '#183153', weight: 2, fillColor: lastSeq != null && i <= lastSeq ? '#183153' : '#fff', fillOpacity: 1 }).bindTooltip(`${s.name} · ${s.time || ''}`).addTo(g));
+      if (!markersOnly) L.polyline(line, { color: '#C9490C', weight: 5, opacity: 0.85 }).addTo(g);
+      stops.forEach((s, i) => L.circleMarker([s.lat, s.lon], { radius: i === 0 || i === stops.length - 1 ? 7 : 4, color: i === nextSeq ? '#B71C2C' : '#C9490C', weight: 2, fillColor: lastSeq != null && i <= lastSeq ? '#C9490C' : '#fff', fillOpacity: 1 }).bindTooltip(`${s.name} · ${s.time || ''}`).addTo(g));
       if (bus) L.marker([bus.lat, bus.lon], { icon: L.divIcon({ className: '', html: '<div class="bus-marker"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6v6M15 6v6M2 12h19.6M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg></div>', iconSize: [36, 36], iconAnchor: [18, 18] }) }).addTo(g);
       map.current.fitBounds(L.latLngBounds(line), { padding: [30, 30] });
     }
@@ -88,14 +88,14 @@ function SvgMap({ line, stops, bus, nextSeq, lastSeq, markersOnly }) {
   const X = (lon) => pad + ((lon - c) * k) * s + ((W - 2 * pad) - w * s) / 2;
   const Y = (lat) => H - pad - (lat - a) * s - ((H - 2 * pad) - h * s) / 2;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" height="100%" style={{ background: '#EEF3F8' }} role="img" aria-label="Schematic route map">
-      <defs><pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#DCE4EF" /></pattern></defs>
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" height="100%" style={{ background: '#FFF7EE' }} role="img" aria-label="Schematic route map">
+      <defs><pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#F6DFC9" /></pattern></defs>
       <rect width={W} height={H} fill="url(#grid)" />
-      {!markersOnly && <polyline points={line.map((p) => `${X(p[1])},${Y(p[0])}`).join(' ')} fill="none" stroke="#183153" strokeWidth="4" strokeLinejoin="round" opacity=".85" />}
+      {!markersOnly && <polyline points={line.map((p) => `${X(p[1])},${Y(p[0])}`).join(' ')} fill="none" stroke="#C9490C" strokeWidth="4" strokeLinejoin="round" opacity=".85" />}
       {stops.map((st, i) => (
         <g key={i}>
-          <circle cx={X(st.lon)} cy={Y(st.lat)} r={i === 0 || i === stops.length - 1 ? 7 : 4} fill={lastSeq != null && i <= lastSeq ? '#183153' : '#fff'} stroke={i === nextSeq ? '#B71C2C' : '#183153'} strokeWidth="2"><title>{st.name} {st.time}</title></circle>
-          {(markersOnly || i === 0 || i === stops.length - 1) && <text x={X(st.lon) + 10} y={Y(st.lat) - 8} fontSize="13" fontWeight="700" fill="#183153">{st.name}</text>}
+          <circle cx={X(st.lon)} cy={Y(st.lat)} r={i === 0 || i === stops.length - 1 ? 7 : 4} fill={lastSeq != null && i <= lastSeq ? '#C9490C' : '#fff'} stroke={i === nextSeq ? '#B71C2C' : '#C9490C'} strokeWidth="2"><title>{st.name} {st.time}</title></circle>
+          {(markersOnly || i === 0 || i === stops.length - 1) && <text x={X(st.lon) + 10} y={Y(st.lat) - 8} fontSize="13" fontWeight="700" fill="#4A1C07">{st.name}</text>}
         </g>
       ))}
       {bus && <g transform={`translate(${X(bus.lon)} ${Y(bus.lat)})`}><circle r="18" fill="#B71C2C" opacity=".2" /><circle r="11" fill="#B71C2C" stroke="#fff" strokeWidth="3" /></g>}
