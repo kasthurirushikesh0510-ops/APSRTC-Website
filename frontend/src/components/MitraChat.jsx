@@ -1,297 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { api, useDebounced, useOutside, money, fmtDate, Link, useRouter } from '../lib/core.jsx';
+import { api, Link, useRouter } from '../lib/core.jsx';
 import { useLang, LANGS } from '../lib/i18n.jsx';
-import { qrSvgPath } from '../lib/qr.js';
-import { I, Badge, StatusBadge } from './ui.jsx';
-import { BrandMark } from './Art.jsx';
-
-// ---------- place autocomplete ----------
-
-export function PlaceInput({
-  label,
-  value,
-  onChange,
-  placeholder = 'City or bus stop',
-  icon = 'from',
-  error
-}) {
-  const [q, setQ] = useState(value || '');
-  const [open, setOpen] = useState(false);
-  const [list, setList] = useState([]);
-  const [hi, setHi] = useState(0);
-
-  const deb = useDebounced(q, 160);
-  const ref = useRef(null);
-
-  useOutside(ref, () => setOpen(false));
-
-  useEffect(() => setQ(value || ''), [value]);
-
-  useEffect(() => {
-    if (!open) return;
-
-    api('/api/places?limit=8&q=' + encodeURIComponent(deb))
-      .then(setList)
-      .catch(() => setList([]));
-  }, [deb, open]);
-
-  const choose = (p) => {
-    onChange(p.name);
-    setQ(p.name);
-    setOpen(false);
-  };
-
-  return (
-    <div className="field" ref={ref}>
-      {label && <label>{label}</label>}
-
-      <div className="place-input">
-        <span className="icon">
-          {icon === 'to'
-            ? <I.LuMapPin size={17} />
-            : <I.LuCircleDot size={17} />}
-        </span>
-
-        <input
-          className={'input' + (error ? ' invalid' : '')}
-          value={q}
-          placeholder={placeholder}
-          aria-label={label}
-          autoComplete="off"
-          role="combobox"
-          aria-expanded={open}
-          onFocus={() => setOpen(true)}
-          onChange={(e) => {
-            setQ(e.target.value);
-            onChange(e.target.value);
-            setOpen(true);
-            setHi(0);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'ArrowDown') {
-              e.preventDefault();
-              setHi((h) => Math.min(h + 1, list.length - 1));
-            }
-
-            if (e.key === 'ArrowUp') {
-              e.preventDefault();
-              setHi((h) => Math.max(h - 1, 0));
-            }
-
-            if (e.key === 'Enter' && open && list[hi]) {
-              e.preventDefault();
-              choose(list[hi]);
-            }
-
-            if (e.key === 'Escape') {
-              setOpen(false);
-            }
-          }}
-        />
-
-        {open && list.length > 0 && (
-          <div className="suggest" role="listbox">
-            {list.map((p, i) => (
-              <button
-                type="button"
-                key={p.name}
-                className={i === hi ? 'hi' : ''}
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  choose(p);
-                }}
-              >
-                <span className="n">{p.name}</span>
-
-                <span className="c">
-                  {p.services.toLocaleString('en-IN')} services/day
-                </span>
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {error && (
-        <span className="field-error">{error}</span>
-      )}
-    </div>
-  );
-}
-
-// ---------- seat layout ----------
-export function SeatMap({ layout, booked = [], selected = [], onToggle, max = 6, ladies = [] }) {
-  const b = new Set(booked);
-  const lady = new Set(ladies);
-  return (
-    <div>
-      <div className="bus-shell">
-        <div className="front">
-          <I.LuArmchair size={14} /> Driver
-        </div>
-
-        {layout.rows.map((row, r) => (
-          <div className="seat-row" key={r}>
-            {row.map((n, c) => n == null ? <span key={c} className="seat aisle" /> : (
-              <button key={c} type="button" className={'seat' + (selected.includes(n) ? ' sel' : '') + (lady.has(n) ? ' ladies' : '')} disabled={b.has(n)}
-                title={lady.has(n) ? `Seat ${n} · reserved for women` : `Seat ${n}`}
-                aria-label={`Seat ${n}${lady.has(n) ? ' reserved for women' : ''}${b.has(n) ? ' booked' : selected.includes(n) ? ' selected' : ' available'}`}
-                onClick={() => { if (selected.includes(n) || selected.length < max) onToggle(n); }}>{n}</button>
-            ))}
-          </div>
-        ))}
-      </div>
-      <div className="legend mt"><span><i /> Available</span>{ladies.length > 0 && <span><i className="lady" /> Ladies seat</span>}<span><i className="sel" /> Selected</span><span><i className="bk" /> Booked</span></div>
-    </div>
-  );
-}
-
-// ---------- QR ----------
-
-export function QR({ text, size = 168 }) {
-  const { d, view } = qrSvgPath(text);
-  return <svg width={size} height={size} viewBox={`0 0 ${view} ${view}`} role="img" aria-label="QR code" shapeRendering="crispEdges" style={{ background: '#fff' }}><path d={d} fill="#4A1C07" /></svg>;
-}
-
-// ---------- ticket ----------
-
-export function Ticket({ b }) {
-  const payload =
-    `APSRTC-ETICKET|PNR:${b.pnr}|TKT:${b.ticket?.number || '-'}|` +
-    b.legs.map((L) =>
-      `${L.serviceNumber}@${L.date} ${L.board.time} ${L.board.name}>${L.alight.name} S:${L.seats.join(',')}`
-    ).join('|');
-
-  const active = b.passengers.filter(
-    (p) => p.status !== 'CANCELLED'
-  );
-
-  return (
-    <div className="ticket">
-      <div className="watermark">DEMO</div>
-
-      <div className="ticket-head">
-        <div className="row" style={{ gap: 12 }}>
-          <BrandMark size={36} onDark />
-          <div><h2>APSRTC e-Ticket</h2><div className="small" style={{ color: '#FFE0C2' }}>Electronic Reservation · {b.tripType === 'ROUND_TRIP' ? 'Round trip' : 'One way'}</div></div>
-        </div>
-        <div className="right"><div className="xs" style={{ color: '#FFE0C2' }}>PNR / Booking reference</div><div className="mono bold" style={{ fontSize: 22 }}>{b.pnr}</div></div>
-      </div>
-
-      <div className="ticket-demo">
-        DEMO ONLY – NOT VALID FOR TRAVEL
-      </div>
-
-      <div className="ticket-body">
-        <div className="ticket-main">
-
-          <div className="row between wrap mb">
-            <StatusBadge status={b.status} />
-
-            <span className="small muted">
-              Ticket no.{' '}
-              <b className="mono">
-                {b.ticket?.number || '—'}
-              </b>
-            </span>
-          </div>
-
-          {b.legs.map((L) => (
-            <div className="leg-block" key={L.role}>
-
-              <div className="row between wrap">
-                <span className="badge">
-                  {L.role === 'return'
-                    ? 'Return journey'
-                    : 'Onward journey'}
-                </span>
-
-                <span className="small muted">
-                  {fmtDate(L.date, {
-                    weekday: 'short',
-                    day: 'numeric',
-                    month: 'short',
-                    year: 'numeric'
-                  })}
-                </span>
-              </div>
-
-              <div className="timeline mt">
-                <div>
-                  <div className="t">{L.board.time}</div>
-                  <div className="p">{L.board.name}</div>
-                </div>
-
-                <div className="mid">
-                  {L.typeLabel}
-                  <div className="bar" />
-                  Service {L.serviceNumber}
-                </div>
-
-                <div className="right">
-                  <div className="t">{L.alight.time}</div>
-                  <div className="p">{L.alight.name}</div>
-                </div>
-              </div>
-              <div className="row wrap small mt" style={{ gap: 18 }}>
-                <span><span className="muted">Seats</span> <b>{L.seats.map((s, i) => b.passengers[i]?.status === 'CANCELLED' ? null : s + ((L.ladiesSeats || []).includes(s) ? ' ♀' : '')).filter(Boolean).join(', ') || '—'}</b>{(L.ladiesSeats || []).length > 0 && <span className="xs muted"> (♀ ladies seat)</span>}</span>
-                <span><span className="muted">Route</span> <b>{L.origin} → {L.destination}</b></span>
-                <span><span className="muted">Distance</span> <b>~{L.distanceKm} km</b></span>
-              </div>
-            </div>
-          ))}
-
-          <table className="table" style={{ fontSize: 13.5 }}>
-            <thead><tr><th>Passenger</th><th>Age</th><th>Gender</th><th>Seat</th><th>Status</th></tr></thead>
-            <tbody>{b.passengers.map((p, i) => <tr key={p.id}><td className="bold">{p.name}{(p.senior ?? p.age >= 60) && <> <Badge tone="gold">Senior citizen</Badge></>}{p.fareType === 'CHILD' && <> <Badge tone="blue">Child fare</Badge></>}</td><td>{p.age}</td><td>{{ F: 'Female', M: 'Male', O: 'Other' }[p.gender]}</td><td className="mono">{b.legs.map((L) => L.seats[i] ? L.seats[i] + ((L.ladiesSeats || []).includes(L.seats[i]) ? ' ♀' : '') : '—').join(' / ')}</td><td><StatusBadge status={p.status} /></td></tr>)}</tbody>
-          </table>
-          {b.infants?.length > 0 && <div className="small mt"><b>Children under 5 (free, no seat):</b> {b.infants.map((c) => `${c.name} (${c.age})`).join(', ')}</div>}
-        </div>
-
-        <div className="ticket-side">
-          <div className="qr">
-            <QR text={payload} />
-          </div>
-
-          <div className="xs muted mt">
-            QR encodes demo booking data only
-          </div>
-
-          <hr className="divider" />
-
-          <div className="xs muted">
-            Amount paid (demo)
-          </div>
-
-          <div className="price">
-            {money(b.fare.total)}
-          </div>
-
-          <div className="xs muted">
-            {b.payment?.method
-              ? `via ${b.payment.method}`
-              : ''}
-
-            {b.fare.discountApplied
-              ? ' · return discount applied'
-              : ''}
-          </div>
-
-          <div className="xs muted mt">
-            {active.length} active passenger(s)
-          </div>
-
-          <div
-            className="xs mt"
-            style={{ color: 'var(--red)', fontWeight: 700 }}
-          >
-            Not valid for travel
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
+import { I } from './ui.jsx';
 
 // ---------- APSRTC Mitra assistant ----------
 
@@ -327,13 +37,19 @@ const MALE_VOICE_RE = /\b(male|ravi|prabhat|mohan|madhur|hemant|rishi|david|mark
 
 const FEMALE_VOICE_RE = /\b(female|woman|neerja|heera|swara|kalpana|shruti|chitra|veena|lekha|vani|geeta|priya|neha|kavya|kavitha|ishita|ritu|pooja|simran|shreya|roopa|tanya|suhani|rupali|niharika|ananya|zira|hazel|susan|samantha|karen|moira|tessa|victoria|kate|serena|aria|jenny|ava|emma|sonia|libby|natasha|clara|catherine|martha)\b|google\s*us\s*english|google\s*हिन्दी|google\s*తెలుగు/i;
 
+// ---------- Female voice selection ----------
+
 function pickFemaleVoice(voices, replyLang, locale) {
   if (!Array.isArray(voices) || !voices.length) return null;
 
-  const nonMale = voices.filter((v) => !MALE_VOICE_RE.test(v.name || ''));
+  const nonMale = voices.filter(
+    (v) => !MALE_VOICE_RE.test(v.name || '')
+  );
+
   const exact = nonMale.filter(
     (v) => (v.lang || '').toLowerCase() === locale.toLowerCase()
   );
+
   const prefix = nonMale.filter(
     (v) => (v.lang || '').toLowerCase().split(/[-_]/)[0] === replyLang
   );
@@ -345,26 +61,52 @@ function pickFemaleVoice(voices, replyLang, locale) {
   );
 }
 
+// ---------- Speech text cleaning ----------
+
 function cleanSpeechFallback(rawText, lang = 'en') {
   let s = String(rawText ?? '').trim();
+
   if (!s) return '';
 
   s = s.replace(/https?:\/\/\S+|www\.\S+/gi, '');
   s = s.replace(/\b[\w.+-]+@[\w-]+\.[\w.-]+\b/g, '');
-  s = s.replace(/\b(?:category not specified|not available|undefined|null|n\/a)\b/gi, '');
-  s = s.replace(/\b(?:from timetable dataset|source timetable dataset|in the dataset|community dataset\s*\(unofficial\))\b/gi, '');
-  s = s.replace(/\((?:unofficial|demo|simulated tracking|prototype[^)]*)\)/gi, '');
+
+  s = s.replace(
+    /\b(?:category not specified|not available|undefined|null|n\/a)\b/gi,
+    ''
+  );
+
+  s = s.replace(
+    /\b(?:from timetable dataset|source timetable dataset|in the dataset|community dataset\s*\(unofficial\))\b/gi,
+    ''
+  );
+
+  s = s.replace(
+    /\((?:unofficial|demo|simulated tracking|prototype[^)]*)\)/gi,
+    ''
+  );
+
   s = s.replace(/#\s*(\d+)/g, '$1');
-  s = s.replace(/→/g, { en: ' to ', te: ' నుండి ', hi: ' से ' }[lang] || ' to ');
+
+  s = s.replace(
+    /→/g,
+    {
+      en: ' to ',
+      te: ' నుండి ',
+      hi: ' से '
+    }[lang] || ' to '
+  );
+
   s = s.replace(/[•·*_~|"“”]/g, ' ');
   s = s.replace(/;\s*/g, ', ');
   s = s.replace(/\s+[-–—]\s+/g, ', ');
   s = s.replace(/\s*,\s*,+/g, ',');
   s = s.replace(/\s+/g, ' ').trim();
+
   return s.replace(/^[,.\s]+/, '');
 }
 
-// Detect the language of each chatbot response.
+// ---------- Detect chatbot response language ----------
 
 function getReplyLanguage(text, preferred) {
   const code = String(preferred || '')
@@ -388,11 +130,15 @@ function getReplyLanguage(text, preferred) {
 
 // ---------- Main chatbot component ----------
 
-export function MitraChat({ embedded, onClose }) {
+export function MitraChat({ embedded, onClose, onReady }) {
 
-  const { lang: siteLang } = useLang();
+  const { lang: siteLang, t: tr, tx, tp } = useLang();
 
   const [lang, setLang] = useState(siteLang);
+
+  useEffect(() => {
+    setLang(siteLang);
+  }, [siteLang]);
 
   const [msgs, setMsgs] = useState(() => [{
     role: 'bot',
@@ -430,6 +176,10 @@ export function MitraChat({ embedded, onClose }) {
     );
 
   useEffect(() => {
+    onReady?.();
+  }, []);
+
+  useEffect(() => {
     api('/api/mitra/suggestions?lang=' + lang)
       .then(setSugg)
       .catch(() => {});
@@ -442,7 +192,7 @@ export function MitraChat({ embedded, onClose }) {
     });
   }, [msgs, busy]);
 
-  // Stop existing browser or cloud speech.
+  // ---------- Stop existing speech ----------
 
   const stopSpeaking = () => {
     const job = speechJob.current;
@@ -468,13 +218,27 @@ export function MitraChat({ embedded, onClose }) {
   };
 
   useEffect(() => {
-    const synth = typeof window !== 'undefined' ? window.speechSynthesis : null;
+    const synth =
+      typeof window !== 'undefined'
+        ? window.speechSynthesis
+        : null;
+
     if (synth) {
       synth.getVoices();
+
       const onVoices = () => synth.getVoices();
-      synth.addEventListener?.('voiceschanged', onVoices);
+
+      synth.addEventListener?.(
+        'voiceschanged',
+        onVoices
+      );
+
       return () => {
-        synth.removeEventListener?.('voiceschanged', onVoices);
+        synth.removeEventListener?.(
+          'voiceschanged',
+          onVoices
+        );
+
         stopSpeaking();
       };
     }
@@ -482,9 +246,10 @@ export function MitraChat({ embedded, onClose }) {
     return () => {
       stopSpeaking();
     };
+
   }, []);
 
-  // Switch chatbot language.
+  // ---------- Switch chatbot language ----------
 
   const switchLang = (l) => {
     stopSpeaking();
@@ -505,6 +270,7 @@ export function MitraChat({ embedded, onClose }) {
   // ---------- Multilingual text-to-speech ----------
 
   const speak = async (t, messageLang, link) => {
+
     if (!canSpeak || !t) return;
 
     stopSpeaking();
@@ -521,7 +287,11 @@ export function MitraChat({ embedded, onClose }) {
 
     const voices = synth?.getVoices() || [];
 
-    const voice = pickFemaleVoice(voices, replyLang, locale);
+    const voice = pickFemaleVoice(
+      voices,
+      replyLang,
+      locale
+    );
 
     const job = {
       controller: null,
@@ -540,10 +310,11 @@ export function MitraChat({ embedded, onClose }) {
       hi: 'वॉइस सेवा अभी उपलब्ध नहीं है। कृपया पुनः प्रयास करें।'
     };
 
-    // Use a matching female browser voice when available;
-    // otherwise fall back to the female cloud voice.
+    // Use a matching female browser voice when available.
+    // Otherwise, use the female cloud voice.
 
     if (voice && synth) {
+
       const u = new SpeechSynthesisUtterance(t);
 
       u.lang = locale;
@@ -572,11 +343,10 @@ export function MitraChat({ embedded, onClose }) {
       return;
     }
 
-    // Cloud speech fallback.
-    // Requires the backend TTS endpoint.
+    // ---------- Cloud speech fallback ----------
 
-    // Avoid sending sensitive ticket and tracking
-    // responses to an external speech provider.
+    // Avoid sending sensitive booking and tracking
+    // information to external speech providers.
 
     if (
       link?.startsWith('/ticket-status') ||
@@ -594,30 +364,34 @@ export function MitraChat({ embedded, onClose }) {
     job.controller = controller;
 
     try {
+
       const result = await api('/api/mitra/tts', {
-  method: 'POST',
+        method: 'POST',
 
-  body: {
-    text: t,
-    lang: replyLang
-  },
+        body: {
+          text: t,
+          lang: replyLang
+        },
 
-  signal: controller.signal
-});
+        signal: controller.signal
+      });
 
-if (!result?.audio) {
-  throw new Error('Speech service returned no audio');
-}
+      if (!result?.audio) {
+        throw new Error(
+          'Speech service returned no audio'
+        );
+      }
 
-const audioBytes = Uint8Array.from(
-  atob(result.audio),
-  (character) => character.charCodeAt(0)
-);
+      const audioBytes = Uint8Array.from(
+        atob(result.audio),
+        (character) => character.charCodeAt(0)
+      );
 
-const blob = new Blob(
-  [audioBytes],
-  { type: 'audio/mpeg' }
-);
+      const blob = new Blob(
+        [audioBytes],
+        { type: 'audio/mpeg' }
+      );
+
       if (speechJob.current !== job) return;
 
       const audioUrl = URL.createObjectURL(blob);
@@ -645,11 +419,14 @@ const blob = new Blob(
       await audio.play();
 
     } catch (e) {
+
       if (
         e.name !== 'AbortError' &&
         speechJob.current === job
       ) {
+
         stopSpeaking();
+
         setVoiceError(errors[replyLang]);
 
         console.error(
@@ -663,9 +440,11 @@ const blob = new Blob(
   // ---------- Speaker toggle ----------
 
   const toggleSpeaker = () => {
+
     const next = !speakOnRef.current;
 
     speakOnRef.current = next;
+
     setSpeakOn(next);
 
     if (!next) {
@@ -677,6 +456,7 @@ const blob = new Blob(
   // ---------- Send chatbot message ----------
 
   const send = async (q) => {
+
     const m = (q ?? text).trim();
 
     if (!m || busy) return;
@@ -700,6 +480,7 @@ const blob = new Blob(
     setBusy(true);
 
     try {
+
       const r = await api('/api/mitra/chat', {
         method: 'POST',
 
@@ -710,15 +491,14 @@ const blob = new Blob(
         }
       });
 
-      // Get the response language from the backend.
-
       const replyLang = getReplyLanguage(
         r.reply,
         r.locale || r.lang
       );
 
       const speechText =
-        typeof r.speechText === 'string' && r.speechText.trim()
+        typeof r.speechText === 'string' &&
+        r.speechText.trim()
           ? r.speechText.trim()
           : cleanSpeechFallback(r.reply, replyLang);
 
@@ -736,17 +516,26 @@ const blob = new Blob(
       ]);
 
       if (speakOnRef.current) {
-        speak(speechText, replyLang, r.link);
+        speak(
+          speechText,
+          replyLang,
+          r.link
+        );
       }
 
     } catch (e) {
+
       const errLang = getReplyLanguage(e.message);
+
       setMsgs((l) => [
         ...l,
         {
           role: 'bot',
           text: e.message,
-          speechText: cleanSpeechFallback(e.message, errLang),
+          speechText: cleanSpeechFallback(
+            e.message,
+            errLang
+          ),
           lang: errLang
         }
       ]);
@@ -759,6 +548,7 @@ const blob = new Blob(
   // ---------- Microphone functionality ----------
 
   const toggleMic = () => {
+
     if (!SR) return;
 
     if (listening) {
@@ -775,6 +565,7 @@ const blob = new Blob(
     r.maxAlternatives = 1;
 
     r.onresult = (e) => {
+
       const t = Array.from(e.results)
         .map((x) => x[0].transcript)
         .join('');
@@ -790,6 +581,7 @@ const blob = new Blob(
     };
 
     r.onend = () => setListening(false);
+
     r.onerror = () => setListening(false);
 
     setListening(true);
@@ -802,10 +594,12 @@ const blob = new Blob(
     }
   };
 
+  // ---------- Translated source labels ----------
+
   const srcLabel = {
-    data: 'From timetable dataset',
-    faq: 'From knowledge base',
-    ai: 'AI provider (grounded)',
+    data: tr('srcTimetable'),
+    faq: tr('srcFaq'),
+    ai: tr('srcAi'),
     fallback: ''
   };
 
@@ -814,6 +608,15 @@ const blob = new Blob(
   return (
     <div
       className={embedded ? 'card' : 'mitra-panel'}
+
+      onKeyDown={
+        !embedded && onClose
+          ? (e) => {
+              if (e.key === 'Escape') onClose();
+            }
+          : undefined
+      }
+
       style={
         embedded
           ? {
@@ -826,6 +629,8 @@ const blob = new Blob(
       }
     >
 
+      {/* Chatbot header */}
+
       <div className="mitra-head">
 
         <div className="av">
@@ -833,83 +638,122 @@ const blob = new Blob(
         </div>
 
         <div className="grow">
+
           <div className="t">
-            APSRTC Mitra
+            {tr('mitra')}
           </div>
 
           <div className="s">
-            Multilingual assistant · prototype
+            {tr('mitraSubtitle')}
           </div>
+
         </div>
 
         {canSpeak && (
+
           <button
             className="icon-btn"
+
             style={{
               background: 'transparent',
               color: '#fff',
               borderColor: 'rgba(255,255,255,.3)'
             }}
+
             onClick={toggleSpeaker}
+
             aria-label={
               speakOn
-                ? 'Turn off voice replies'
-                : 'Turn on voice replies'
+                ? tr('voiceRepliesOnAria')
+                : tr('voiceRepliesOffAria')
             }
+
             aria-pressed={speakOn}
-            title="Read replies aloud"
+
+            title={tr('readRepliesTitle')}
           >
+
             {speakOn
               ? <I.LuVolume2 size={18} />
               : <I.LuVolumeX size={18} />}
+
           </button>
+
         )}
 
         {onClose && (
+
           <button
             className="icon-btn"
+
             style={{
               background: 'transparent',
               color: '#fff',
               borderColor: 'rgba(255,255,255,.3)'
             }}
+
             onClick={onClose}
-            aria-label="Close assistant"
+
+            aria-label={tr('closeAssistantAria')}
           >
+
             <I.LuX size={18} />
+
           </button>
+
         )}
 
       </div>
+
+      {/* Language selector */}
 
       <div
         className="mitra-lang"
         role="group"
-        aria-label="Assistant language"
+        aria-label={tr('assistantLangAria')}
       >
+
         {LANGS.map((l) => (
+
           <button
             key={l.code}
-            className={lang === l.code ? 'on' : ''}
+
+            className={
+              lang === l.code ? 'on' : ''
+            }
+
             onClick={() => switchLang(l.code)}
           >
+
             {l.label}
+
           </button>
+
         ))}
+
       </div>
 
+      {/* Voice error message */}
+
       {voiceError && (
+
         <div
           role="status"
+
           style={{
             padding: '8px 12px',
             fontSize: 13,
             color: 'var(--red, #b91c1c)'
           }}
         >
+
           {voiceError}
+
         </div>
+
       )}
+
+      {/* Chat messages */}
 
       <div
         className="mitra-body"
@@ -918,109 +762,187 @@ const blob = new Blob(
       >
 
         {msgs.map((m, i) => (
+
           <div
             key={i}
+
             className={'msg ' + m.role}
+
             lang={SPEECH[m.lang]}
           >
 
             {m.text}
 
+            {/* Bus service cards */}
+
             {m.cards?.length > 0 && (
+
               <div className="cards">
 
                 {m.cards.map((c) => (
+
                   <Link
                     key={c.serviceId}
+
                     to={`/track?service=${encodeURIComponent(c.serviceId)}`}
+
                     onClick={() =>
                       !embedded && onClose?.()
                     }
                   >
+
                     <span>
-                      <b>{c.depart}{c.arrive ? `–${c.arrive}` : ''}</b>
-                      {c.type ? ` · ${c.type}` : ''} #{c.number}
+
+                      <b>
+                        {c.depart}
+                        {c.arrive
+                          ? `–${c.arrive}`
+                          : ''}
+                      </b>
+
+                      {c.type
+                        ? ` · ${tx(c.type)}`
+                        : ''}
+
+                      {' '}#{c.number}
+
                     </span>
 
                     <span>
-                      {c.board}{c.alight ? ` → ${c.alight}` : ' →'}
+
+                      {tp(c.board)}
+
+                      {c.alight
+                        ? ` → ${tp(c.alight)}`
+                        : ' →'}
+
                     </span>
+
                   </Link>
+
                 ))}
 
               </div>
+
             )}
 
+            {/* Bot message actions */}
+
             {m.role === 'bot' && (
+
               <div className="meta">
 
                 {m.source && srcLabel[m.source] && (
+
                   <span>
                     {srcLabel[m.source]}
                   </span>
+
                 )}
 
                 {m.link && (
+
                   <button
                     onClick={() => {
+
                       navigate(m.link);
 
                       if (!embedded) {
                         onClose?.();
                       }
+
                     }}
                   >
-                    Open page
+
+                    {tr('openPage')}
+
                     <I.LuArrowRight size={12} />
+
                   </button>
+
                 )}
 
                 {canSpeak && (
+
                   <button
+
                     onClick={() =>
                       speak(
-                        m.speechText || cleanSpeechFallback(m.text, m.lang),
+                        m.speechText ||
+                          cleanSpeechFallback(
+                            m.text,
+                            m.lang
+                          ),
+
                         m.lang,
+
                         m.link
                       )
                     }
-                    aria-label="Read aloud"
-                    title="Read aloud"
+
+                    aria-label={tr('readAloud')}
+
+                    title={tr('readAloud')}
                   >
+
                     <I.LuVolume2 size={13} />
+
                   </button>
+
                 )}
 
               </div>
+
             )}
 
           </div>
+
         ))}
 
+        {/* Typing indicator */}
+
         {busy && (
+
           <div
             className="msg bot typing"
-            aria-label="Mitra is typing"
+
+            aria-label={tr('mitraTypingAria')}
           >
-            <i /><i /><i />
+
+            <i />
+            <i />
+            <i />
+
           </div>
+
         )}
 
       </div>
 
+      {/* Suggested questions */}
+
       <div className="mitra-sugg">
+
         {sugg.map((s) => (
+
           <button
             key={s}
             onClick={() => send(s)}
           >
+
             {s}
+
           </button>
+
         ))}
+
       </div>
+
+      {/* Chat input */}
 
       <form
         className="mitra-input"
+
         onSubmit={(e) => {
           e.preventDefault();
           send();
@@ -1028,42 +950,59 @@ const blob = new Blob(
       >
 
         {SR ? (
+
           <button
             type="button"
+
             className={
               'mic' + (listening ? ' on' : '')
             }
+
             onClick={toggleMic}
+
             aria-label={
               listening
-                ? 'Stop listening'
-                : 'Speak your question'
+                ? tr('stopListeningAria')
+                : tr('speakQuestionAria')
             }
-            title={`Voice input (${SPEECH[lang]})`}
+
+            title={`${tr('voiceInputLabel')} (${SPEECH[lang]})`}
           >
+
             {listening
               ? <I.LuMicOff size={18} />
               : <I.LuMic size={18} />}
+
           </button>
+
         ) : null}
 
         <input
           className="input"
+
           value={text}
+
           onChange={(e) => setText(e.target.value)}
+
           placeholder={
             listening ? '…' : PH[lang]
           }
-          aria-label="Message"
+
+          aria-label={tr('messageLabel')}
+
           maxLength={500}
         />
 
         <button
           className="send"
-          aria-label="Send"
+
+          aria-label={tr('send')}
+
           disabled={busy}
         >
+
           <I.LuSend size={18} />
+
         </button>
 
       </form>
@@ -1072,58 +1011,4 @@ const blob = new Blob(
   );
 }
 
-// ---------- Floating chatbot button ----------
-
-export function MitraFab() {
-
-  const [open, setOpen] = useState(false);
-
-  const { t } = useLang();
-
-  const { path } = useRouter();
-
-  return (
-    <>
-      {open && (
-        <MitraChat
-          onClose={() => setOpen(false)}
-        />
-      )}
-
-      <button
-        className="mitra-fab"
-        onClick={() => setOpen(!open)}
-        aria-expanded={open}
-        aria-label="Open APSRTC Mitra assistant"
-      >
-        <span className="av">
-          {open
-            ? <I.LuX size={20} />
-            : <I.LuBot size={22} />}
-        </span>
-
-        {path === '/' && (
-          <span className="lbl">
-            {t('askMitra')}
-          </span>
-        )}
-      </button>
-    </>
-  );
-}
-
-// ---------- Route line component ----------
-
-export const RouteLine = ({ from, to }) => (
-  <div className="route-line">
-    <span>{from}</span>
-    <span className="dot" />
-    <span className="line" />
-    <span className="dot end" />
-    <span>{to}</span>
-  </div>
-);
-
-// ---------- Badge export ----------
-
-export { Badge };
+export default MitraChat;

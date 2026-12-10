@@ -1,6 +1,10 @@
-// Map: OpenStreetMap tiles via Leaflet (loaded from unpkg when online); falls back to an
+// Map: OpenStreetMap tiles via self-hosted Leaflet (lazy-loaded); falls back to an
 // offline schematic SVG drawn from the dataset coordinates.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useLang } from '../lib/i18n.jsx';
+import markerIcon from 'leaflet/dist/images/marker-icon.png';
+import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
+import markerShadow from 'leaflet/dist/images/marker-shadow.png';
 
 export function decodePolyline(str) {
   if (!str) return [];
@@ -19,40 +23,57 @@ export function decodePolyline(str) {
 
 let leafletPromise = null;
 function loadLeaflet() {
-  if (window.L) return Promise.resolve(window.L);
-  if (leafletPromise) return leafletPromise;
-  leafletPromise = new Promise((resolve, reject) => {
-    const css = document.createElement('link');
-    css.rel = 'stylesheet'; css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
-    document.head.appendChild(css);
-    const s = document.createElement('script');
-    s.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
-    const t = setTimeout(() => reject(new Error('timeout')), 5000);
-    s.onload = () => { clearTimeout(t); window.L ? resolve(window.L) : reject(new Error('no L')); };
-    s.onerror = () => { clearTimeout(t); reject(new Error('blocked')); };
-    document.head.appendChild(s);
-  });
-  leafletPromise.catch(() => { leafletPromise = null; });
+  if (!leafletPromise) {
+    leafletPromise = import('leaflet').then((m) => {
+      const L = m.default || m;
+      delete L.Icon.Default.prototype._getIconUrl;
+      L.Icon.Default.mergeOptions({
+        iconUrl: markerIcon,
+        iconRetinaUrl: markerIcon2x,
+        shadowUrl: markerShadow,
+      });
+      return L;
+    });
+    leafletPromise.catch(() => { leafletPromise = null; });
+  }
   return leafletPromise;
 }
 
 export function MapView({ shape, stops = [], bus, nextSeq, lastSeq, height = 460, banner = 'DEMO TRACKING – SIMULATED LOCATION', markersOnly = false }) {
+  const { tx } = useLang();
   const line = useMemo(() => { const p = decodePolyline(shape); return p.length > 1 ? p : stops.map((s) => [s.lat, s.lon]); }, [shape, stops]);
   const [mode, setMode] = useState('loading');
+  const [LRef, setLRef] = useState(null);
   const el = useRef(null), map = useRef(null), layers = useRef(null);
 
   useEffect(() => {
     let dead = false;
-    loadLeaflet().then(() => !dead && setMode('leaflet')).catch(() => !dead && setMode('svg'));
+    loadLeaflet()
+      .then((L) => {
+        if (dead) return;
+        setLRef(() => L);
+        setMode(typeof navigator !== 'undefined' && navigator.onLine === false ? 'svg' : 'leaflet');
+      })
+      .catch(() => !dead && setMode('svg'));
     return () => { dead = true; };
   }, []);
 
   useEffect(() => {
-    if (mode !== 'leaflet' || !el.current) return;
-    const L = window.L;
+    if (mode !== 'leaflet' || !el.current || !LRef) return;
+    const L = LRef;
+    let dead = false;
     if (!map.current) {
       map.current = L.map(el.current, { zoomControl: true, attributionControl: true, scrollWheelZoom: false });
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap contributors' }).addTo(map.current);
+      const tiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap contributors' }).addTo(map.current);
+      let loaded = 0, errors = 0;
+      tiles.on('tileload', () => { loaded++; });
+      tiles.on('tileerror', () => {
+        errors++;
+        if (!dead && loaded === 0 && errors >= 3) {
+          map.current?.remove(); map.current = null; layers.current = null;
+          setMode('svg');
+        }
+      });
       layers.current = L.layerGroup().addTo(map.current);
     }
     const g = layers.current; g.clearLayers();
@@ -63,13 +84,14 @@ export function MapView({ shape, stops = [], bus, nextSeq, lastSeq, height = 460
       map.current.fitBounds(L.latLngBounds(line), { padding: [30, 30] });
     }
     setTimeout(() => map.current?.invalidateSize(), 50);
-  }, [mode, line, stops, bus, nextSeq, lastSeq]);
+    return () => { dead = true; };
+  }, [mode, LRef, line, stops, bus, nextSeq, lastSeq, markersOnly]);
 
-  useEffect(() => () => { map.current?.remove(); map.current = null; }, []);
+  useEffect(() => () => { map.current?.remove(); map.current = null; layers.current = null; }, []);
 
   return (
     <div className="map-box" style={{ height }}>
-      {banner && <div className="map-banner">{banner}</div>}
+      {banner && <div className="map-banner">{tx(banner)}</div>}
       {mode === 'leaflet' && <div ref={el} style={{ width: '100%', height: '100%' }} />}
       {mode === 'svg' && <SvgMap markersOnly={markersOnly} line={line} stops={stops} bus={bus} nextSeq={nextSeq} lastSeq={lastSeq} />}
       {mode === 'loading' && <div style={{ display: 'grid', placeItems: 'center', height: '100%' }}><div className="spinner" /></div>}
@@ -78,6 +100,7 @@ export function MapView({ shape, stops = [], bus, nextSeq, lastSeq, height = 460
 }
 
 function SvgMap({ line, stops, bus, nextSeq, lastSeq, markersOnly }) {
+  const { t } = useLang();
   if (!line.length) return null;
   const lats = line.map((p) => p[0]), lons = line.map((p) => p[1]);
   const [a, b, c, d] = [Math.min(...lats), Math.max(...lats), Math.min(...lons), Math.max(...lons)];
@@ -88,7 +111,7 @@ function SvgMap({ line, stops, bus, nextSeq, lastSeq, markersOnly }) {
   const X = (lon) => pad + ((lon - c) * k) * s + ((W - 2 * pad) - w * s) / 2;
   const Y = (lat) => H - pad - (lat - a) * s - ((H - 2 * pad) - h * s) / 2;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" height="100%" style={{ background: '#FFF7EE' }} role="img" aria-label="Schematic route map">
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" height="100%" style={{ background: '#FFF7EE' }} role="img" aria-label={t('schematicMapAria')}>
       <defs><pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#F6DFC9" /></pattern></defs>
       <rect width={W} height={H} fill="url(#grid)" />
       {!markersOnly && <polyline points={line.map((p) => `${X(p[1])},${Y(p[0])}`).join(' ')} fill="none" stroke="#C9490C" strokeWidth="4" strokeLinejoin="round" opacity=".85" />}
@@ -99,7 +122,7 @@ function SvgMap({ line, stops, bus, nextSeq, lastSeq, markersOnly }) {
         </g>
       ))}
       {bus && <g transform={`translate(${X(bus.lon)} ${Y(bus.lat)})`}><circle r="18" fill="#B71C2C" opacity=".2" /><circle r="11" fill="#B71C2C" stroke="#fff" strokeWidth="3" /></g>}
-      <text x={W - 12} y={H - 12} fontSize="11" fill="#64748B" textAnchor="end">Offline schematic map · coordinates from dataset</text>
+      <text x={W - 12} y={H - 12} fontSize="11" fill="#64748B" textAnchor="end">{t('offlineMapNote')}</text>
     </svg>
   );
 }
